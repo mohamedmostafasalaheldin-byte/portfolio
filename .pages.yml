@@ -1,0 +1,160 @@
+media:
+  input: images
+  output: /images
+content:
+  - name: projects
+    label: Projects
+    type: file
+    path: content/projects.json
+    list: true
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: slug
+        type: string
+        required: true
+      - name: category
+        type: select
+        options:
+          values:
+            - Brand identity
+            - Logo design
+            - Typography
+            - Social media
+            - Campaign KV
+            - Packaging
+      - name: tags
+        type: string
+        list: true
+      - name: year
+        type: string
+      - name: client
+        type: string
+      - name: featured
+        type: boolean
+        default: true
+      - name: cover
+        type: image
+      - name: color
+        type: string
+      - name: summary
+        type: text
+      - name: challenge
+        type: text
+      - name: idea
+        type: text
+      - name: result
+        type: text
+      - name: gallery
+        type: image
+        list: true
+  - name: site
+    label: Site texts and settings
+    type: file
+    path: content/site.json
+    fields:
+      - name: name
+        type: string
+      - name: role
+        type: string
+      - name: location
+        type: string
+      - name: available
+        type: boolean
+      - name: email
+        type: string
+      - name: phone
+        type: string
+      - name: socials
+        type: object
+        list: true
+        fields:
+          - name: label
+            type: string
+          - name: url
+            type: string
+      - name: home
+        type: object
+        fields:
+          - name: headline
+            type: text
+          - name: subline
+            type: string
+      - name: testimonial
+        type: object
+        fields:
+          - name: show
+            type: boolean
+          - name: quote
+            type: text
+          - name: author
+            type: string
+          - name: role
+            type: string
+          - name: photo
+            type: image
+      - name: work
+        type: object
+        fields:
+          - name: headline
+            type: text
+          - name: subline
+            type: string
+      - name: about
+        type: object
+        fields:
+          - name: headline
+            type: text
+          - name: portrait
+            type: image
+          - name: intro
+            type: text
+          - name: points
+            type: object
+            list: true
+            fields:
+              - name: text
+                type: text
+          - name: experience_title
+            type: string
+          - name: experience
+            type: object
+            list: true
+            fields:
+              - name: role
+                type: string
+              - name: company
+                type: string
+              - name: place
+                type: string
+              - name: years
+                type: string
+          - name: skills
+            type: string
+            list: true
+          - name: clients_title
+            type: text
+          - name: clients
+            type: object
+            list: true
+            fields:
+              - name: name
+                type: string
+              - name: logo
+                type: image
+      - name: contact
+        type: object
+        fields:
+          - name: headline
+            type: text
+          - name: location_text
+            type: string
+      - name: footer
+        type: object
+        fields:
+          - name: cta
+            type: string
+          - name: marquee
+            type: string
+            list: true
