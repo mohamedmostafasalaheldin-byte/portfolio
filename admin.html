@@ -109,6 +109,11 @@ async function loadAll() {
   S.site = JSON.parse(site); S.projects = JSON.parse(projects);
   S.site.slider = { show: true, title: 'Social media & typography', mode: 'categories', categories: ['Social media', 'Typography'], images: [], speed: 'normal', ...(S.site.slider || {}) };
   S.site.layout = { home_columns: '2', work_columns: '2', project_columns: '1', cursor_ring: true, ...(S.site.layout || {}) };
+  { const defs = ['Brand identity', 'Logo design', 'Typography', 'Social media', 'Campaign KV', 'Packaging'];
+    const used = S.projects.map((p) => p.category).filter(Boolean);
+    S.site.categories = [...new Set([...(S.site.categories || defs), ...used])]; }
+  S.site.work = { headline: '', subline: '', columns: S.site.layout.work_columns || '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, ...(S.site.work || {}) };
+  delete S.site.layout.work_columns;
   S.projects.forEach((p) => { if (!p.rows || !p.rows.length) p.rows = (p.gallery || []).length ? [{ cols: S.site.layout.project_columns, ratio: 'auto', images: [...p.gallery] }] : []; syncGallery(p); });
   S.saved = JSON.stringify([S.site, S.projects]);
 }
@@ -211,7 +216,7 @@ function renderApp() {
   root.innerHTML = `<div class="app">
     <aside class="side">
       <div class="top"><b>${esc(S.site.name)} — editor</b><a class="ghost" href="index.html" target="_blank">View site ↗</a><button id="pubbtn" class="pub">Publish</button></div>
-      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="home">Home</button><button class="tab" data-t="slider">Slider</button><button class="tab" data-t="about">About</button><button class="tab" data-t="contact">Contact</button><button class="tab" data-t="settings">Settings</button></div>
+      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="home">Home</button><button class="tab" data-t="slider">Slider</button><button class="tab" data-t="work">Work</button><button class="tab" data-t="about">About</button><button class="tab" data-t="contact">Contact</button><button class="tab" data-t="settings">Settings</button></div>
       <div class="scroll" id="side"></div>
       <div class="status" id="status">Changes show in the preview right away. Press Publish when you're happy.</div>
     </aside>
@@ -226,7 +231,7 @@ function renderApp() {
   document.getElementById('pubbtn').onclick = publish;
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
     S.tab = b.dataset.t; S.sel = null;
-    S.page = { projects: 'work.html', home: 'index.html', slider: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' }[S.tab];
+    S.page = { projects: 'work.html', home: 'index.html', slider: 'index.html', work: 'work.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' }[S.tab];
     S.scrollTo = S.tab === 'slider' ? '.slider' : null;
     renderSide();
   });
@@ -260,8 +265,7 @@ function projectList(box) {
       <div class="t"><b>${esc(p.title || 'Untitled')}</b><small>${esc(p.category)}${p.featured === false ? ' · hidden on home' : ''}</small></div>
       <button class="mini" data-up="${i}" title="Move up">↑</button><button class="mini" data-down="${i}" title="Move down">↓</button>
       <button class="mini" data-edit="${i}">Edit</button></div>`).join('')}</div>
-    <button class="ghost" id="addp" style="margin-top:12px;width:100%">+ New project</button><div id="workgrp" style="margin-top:20px"></div>`;
-  if (S.site.work) { const w = document.createElement('div'); Object.keys(S.site.work).forEach((k) => w.appendChild(field(S.site.work, k, 2, 'work.html'))); box.querySelector('#workgrp').appendChild(group('Work page text', false, [w], 'work.html')); }
+    <button class="ghost" id="addp" style="margin-top:12px;width:100%">+ New project</button><p class="hint" style="margin-top:16px">Work page heading and layout → <b>Work</b> tab.</p>`;
   sortable(box.querySelector('.plist'), '.pitem', S.projects, renderSide);
   box.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.up, -1); renderSide(); });
   box.querySelectorAll('[data-down]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.down, 1); renderSide(); });
@@ -273,12 +277,11 @@ function projectList(box) {
 }
 
 function projectForm(box, p) {
-  const cats = ['Brand identity', 'Logo design', 'Typography', 'Social media', 'Campaign KV', 'Packaging'];
-  if (p.category && !cats.includes(p.category)) cats.push(p.category);
+  const cats = S.site.categories;
   box.innerHTML = `
     <button class="ghost" id="back" style="margin-bottom:16px">← All projects</button>
     <label class="f"><span>Project name</span><input type="text" data-k="title" value="${esc(p.title)}"></label>
-    <label class="f"><span>Category</span><select data-k="category">${cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="f"><span>Category</span><select data-k="category">${p.category ? '' : '<option value="" selected>— choose —</option>'}${cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ New category…</option></select></label>
     <label class="f"><span>Tags (comma separated)</span><input type="text" data-k="tags" value="${esc((p.tags || []).join(', '))}"></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <label class="f"><span>Client</span><input type="text" data-k="client" value="${esc(p.client)}"></label>
@@ -319,6 +322,11 @@ function projectForm(box, p) {
     el.addEventListener(ev, () => {
       if (k === 'tags') p.tags = el.value.split(',').map((s) => s.trim()).filter(Boolean);
       else if (k === 'featured') p.featured = el.checked;
+      else if (k === 'category' && el.value === '__new') {
+        const name = (prompt('New category name (e.g. Packaging, Motion, Illustration):') || '').trim();
+        if (name) { if (!S.site.categories.includes(name)) S.site.categories.push(name); p.category = name; }
+        projectForm(box, p);
+      }
       else if (k === 'slug') { p.slug = slugify(el.value); S.page = 'project.html?p=' + encodeURIComponent(p.slug); renderPageSel(); }
       else p[k] = el.value;
       refresh();
@@ -377,19 +385,20 @@ function projectForm(box, p) {
 
 /* generic form for site.json */
 const IMAGE_KEYS = ['portrait', 'photo', 'logo'];
-const SELECTS = { home_columns: ['1', '2', '3'], work_columns: ['1', '2', '3'], project_columns: ['1', '2', '3', '4'] };
+const SELECTS = { columns: ['1', '2', '3'], card_ratio: ['16/9', '4/3', '1/1', '4/5', '3/4'], card_style: ['card', 'plain'], home_columns: ['1', '2', '3'], work_columns: ['1', '2', '3'], project_columns: ['1', '2', '3', '4'] };
 const LONG_KEYS = ['headline', 'intro', 'quote', 'text', 'clients_title', 'cta', 'subline'];
-const LABELS = { cursor_ring: 'Show the soft circle around the mouse', layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
+const LABELS = { columns: 'Projects per row', card_ratio: 'Card image shape (16/9 fits your covers)', card_style: 'Card style (card = framed box, plain = image only)', show_filters: 'Show category filter buttons', show_tags: 'Show tags under project names', cursor_ring: 'Show the soft circle around the mouse', layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
 const label = (k) => LABELS[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
 const blank = (v) => typeof v === 'string' ? '' : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
 
 const GROUPS = {
   home: [['home', 'Headline'], ['testimonial', 'Client testimonial']],
   about: [['about', null]],
+  work: [['__workhead', 'Heading'], ['__worklayout', 'Layout'], ['__cats', 'Categories']],
   contact: [['contact', 'Headline'], ['__contactinfo', 'Email, phone and social links']],
   settings: [['__general', 'Your name and title'], ['layout', 'Layout'], ['footer', 'Footer']]
 };
-const GROUP_PAGE = { home: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' };
+const GROUP_PAGE = { work: 'work.html', home: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' };
 function group(title, open, children, page) {
   const d = document.createElement('details'); d.className = 'grp'; d.open = open; if (page) d.dataset.page = page;
   d.innerHTML = `<summary>${esc(title)}</summary><div class="in"></div>`;
@@ -406,6 +415,9 @@ function groupForm(box, tab) {
   const page = GROUP_PAGE[tab];
   const pick = (keys) => keys.filter((k) => k in S.site).map((k) => field(S.site, k, 1, page));
   GROUPS[tab].forEach(([key, title], i) => {
+    if (key === '__workhead') return box.appendChild(group(title, true, ['headline', 'subline'].map((k) => field(S.site.work, k, 2, page)), page));
+    if (key === '__worklayout') return box.appendChild(group(title, true, ['columns', 'card_ratio', 'card_style', 'show_filters', 'show_tags'].map((k) => field(S.site.work, k, 2, page)), page));
+    if (key === '__cats') return box.appendChild(group(title, true, [categoriesField()], page));
     if (key === '__general') return box.appendChild(group(title, true, pick(['name', 'role', 'location', 'available']), page));
     if (key === '__contactinfo') return box.appendChild(group(title, true, pick(['email', 'phone', 'socials']), page));
     const v = S.site[key];
@@ -425,7 +437,6 @@ function groupForm(box, tab) {
     const sec = el.querySelector(':scope > .sec'); if (sec) sec.remove();
     box.appendChild(group(title, i === 0, [el], page));
   });
-  if (tab === 'settings') box.insertAdjacentHTML('beforeend', '<p class="hint" style="margin-top:8px">Work page heading is under Projects → Work page text.</p>');
 }
 
 function field(obj, k, depth, pageHint) {
@@ -439,7 +450,7 @@ function field(obj, k, depth, pageHint) {
     wrap.querySelector('input').onchange = (e) => { obj[k] = e.target.checked; refresh(); };
   } else if (typeof v === 'string' && SELECTS[k]) {
     wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span><select>${SELECTS[k].map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
-    wrap.querySelector('select').onchange = (e) => { obj[k] = e.target.value; if (k === 'home_columns') S.page = 'index.html'; if (k === 'work_columns') S.page = 'work.html'; renderPageSel(); refresh(); };
+    wrap.querySelector('select').onchange = (e) => { obj[k] = e.target.value; if (k === 'home_columns') S.page = 'index.html'; if (['work_columns', 'columns', 'card_ratio', 'card_style'].includes(k)) S.page = 'work.html'; renderPageSel(); refresh(); };
   } else if (typeof v === 'string' && IMAGE_KEYS.includes(k)) {
     wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span></label>
       <div style="display:flex;gap:10px;align-items:center;margin:-8px 0 14px">
@@ -483,11 +494,47 @@ function field(obj, k, depth, pageHint) {
   return wrap;
 }
 
+/* categories: add, rename, reorder, remove */
+function categoriesField() {
+  const wrap = document.createElement('div');
+  const cats = S.site.categories;
+  const draw = () => {
+    wrap.innerHTML = `<p class="hint" style="margin:0 0 10px">The order here is the order of the filter buttons on the work page.</p>
+      ${cats.map((c, i) => { const n = S.projects.filter((p) => p.category === c).length; return `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+        <input type="text" value="${esc(c)}" data-ren="${i}" style="flex:1">
+        <small style="color:#6E7477;white-space:nowrap">${n} project${n === 1 ? '' : 's'}</small>
+        <button class="mini" data-cu="${i}">↑</button><button class="mini" data-cd="${i}">↓</button><button class="mini danger" data-cx="${i}">✕</button></div>`; }).join('')}
+      <div style="display:flex;gap:6px;margin:10px 0 12px"><input type="text" id="newcat" placeholder="New category name" style="flex:1"><button class="ghost" id="addcat">Add</button></div>`;
+    wrap.querySelectorAll('[data-ren]').forEach((inp) => inp.onchange = () => {
+      const i = +inp.dataset.ren, old = cats[i], nv = inp.value.trim();
+      if (!nv || (nv !== old && cats.includes(nv))) { inp.value = old; return; }
+      cats[i] = nv;
+      S.projects.forEach((p) => { if (p.category === old) p.category = nv; });
+      if (S.site.slider && S.site.slider.categories) S.site.slider.categories = S.site.slider.categories.map((c) => c === old ? nv : c);
+      draw(); refresh();
+    });
+    wrap.querySelectorAll('[data-cu]').forEach((b) => b.onclick = () => { move(cats, +b.dataset.cu, -1); draw(); refresh(); });
+    wrap.querySelectorAll('[data-cd]').forEach((b) => b.onclick = () => { move(cats, +b.dataset.cd, 1); draw(); refresh(); });
+    wrap.querySelectorAll('[data-cx]').forEach((b) => b.onclick = () => {
+      const c = cats[+b.dataset.cx], n = S.projects.filter((p) => p.category === c).length;
+      if (n && !confirm(`${n} project(s) use "${c}". Remove it anyway? Those projects will have no category until you choose a new one.`)) return;
+      cats.splice(+b.dataset.cx, 1);
+      S.projects.forEach((p) => { if (p.category === c) p.category = ''; });
+      draw(); refresh();
+    });
+    const add = () => { const v = wrap.querySelector('#newcat').value.trim(); if (v && !cats.includes(v)) { cats.push(v); draw(); refresh(); } };
+    wrap.querySelector('#addcat').onclick = add;
+    wrap.querySelector('#newcat').onkeydown = (e) => { if (e.key === 'Enter') add(); };
+  };
+  draw();
+  return wrap;
+}
+
 /* home slider controls */
 function sliderField(s) {
   const wrap = document.createElement('div');
   wrap.dataset.page = 'index.html';
-  const cats = [...new Set(S.projects.map((p) => p.category).filter(Boolean))];
+  const cats = S.site.categories;
   const allImgs = [...new Set(S.projects.flatMap((p) => p.gallery || []))];
   const draw = () => {
     const fromCats = S.projects.filter((p) => (s.categories || []).includes(p.category)).flatMap((p) => p.gallery || []).length;

@@ -100,16 +100,18 @@ function home(site, projects) {
 }
 
 function work(site, projects) {
-  const cats = [...new Set(projects.map((p) => p.category).filter(Boolean))];
+  const w = { columns: lay(site).work_columns, card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, ...(site.work || {}) };
+  const used = [...new Set(projects.map((p) => p.category).filter(Boolean))];
+  const cats = [...(site.categories || []).filter((c) => used.includes(c)), ...used.filter((c) => !(site.categories || []).includes(c))];
   const card = (p) => `<a class="card rv" href="${projectUrl(p)}" data-cat="${esc(p.category)}">
       ${media(p.cover, p.color, p.title)}
       <h2>${esc(p.title)}</h2>
-      <div class="tags">${(p.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}</div></a>`;
+      ${w.show_tags && (p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</a>`;
   return `
-  <section class="hero wrap"><h1 class="h1 rv">${esc(site.work?.headline)}</h1><p class="sub rv">${esc(site.work?.subline)}</p></section>
+  <section class="hero wrap"><h1 class="h1 rv">${esc(w.headline)}</h1><p class="sub rv">${esc(w.subline)}</p></section>
   <section class="wrap">
-    ${cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">All</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-    <div class="grid c${esc(lay(site).work_columns)}">${projects.map(card).join('')}</div>
+    ${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">All</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+    <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div>
   </section>`;
 }
 
