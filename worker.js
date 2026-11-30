@@ -3,6 +3,8 @@
 //   POST /api/login    { user, pass }  -> { token }
 //   GET  /api/content                  -> { site, projects }
 //   POST /api/publish  { site, projects, files: { "images/x.jpg": base64 } }
+//   GET  /api/history                  -> { versions: [{ sha, date, message }] }
+//   GET  /api/version?sha=…            -> { site, projects } as they were in that version
 // Secrets (Cloudflare → this Worker → Settings → Variables and Secrets):
 //   ADMIN_USER, ADMIN_PASS, GITHUB_TOKEN   (GITHUB_REPO is set in wrangler.jsonc)
 
@@ -98,6 +100,21 @@ export default {
         const [site, projects] = await Promise.all([
           gh(env, '/contents/content/site.json' + ref, { raw: true }),
           gh(env, '/contents/content/projects.json' + ref, { raw: true })
+        ]);
+        return json({ site: JSON.parse(site), projects: JSON.parse(projects) });
+      }
+
+      if (url.pathname === '/api/history' && request.method === 'GET') {
+        const commits = await gh(env, '/commits?path=content/site.json&per_page=30');
+        return json({ versions: commits.map((c) => ({ sha: c.sha, date: c.commit.author.date, message: c.commit.message.split('\n')[0] })) });
+      }
+
+      if (url.pathname === '/api/version' && request.method === 'GET') {
+        const sha = url.searchParams.get('sha') || '';
+        if (!/^[0-9a-f]{7,40}$/i.test(sha)) return json({ error: 'Bad version' }, 400);
+        const [site, projects] = await Promise.all([
+          gh(env, '/contents/content/site.json?ref=' + sha, { raw: true }),
+          gh(env, '/contents/content/projects.json?ref=' + sha, { raw: true })
         ]);
         return json({ site: JSON.parse(site), projects: JSON.parse(projects) });
       }
