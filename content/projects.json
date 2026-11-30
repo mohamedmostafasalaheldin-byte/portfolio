@@ -1,0 +1,173 @@
+[
+  {
+    "title": "Floortec",
+    "slug": "floortec",
+    "category": "Brand identity",
+    "tags": [
+      "Rebranding",
+      "Logo design"
+    ],
+    "year": "2023",
+    "client": "Floortec",
+    "featured": true,
+    "color": "#1F4FA3",
+    "cover": "",
+    "summary": "A rebrand for a post-tension and concrete flooring company — marking its growth, values and vision for the future.",
+    "challenge": "Floortec had grown into a leader in post-tension (P.T) and concrete flooring solutions, and needed an identity that spoke to both business owners and engineering professionals.",
+    "idea": "An abstract, typographic logo inspired by the strength and structure of flooring blocks. Clean geometric lines express precision, stability and technical excellence.",
+    "result": "A modern identity in True Blue for trust and confidence, with Silver Sand for durability and a link to industrial materials — positioning Floortec as a forward-thinking leader in its industry.",
+    "gallery": []
+  },
+  {
+    "title": "Taktaboth",
+    "slug": "taktaboth",
+    "category": "Brand identity",
+    "tags": [
+      "Branding",
+      "Logo design"
+    ],
+    "year": "",
+    "client": "Taktaboth",
+    "featured": true,
+    "color": "#A0673F",
+    "cover": "",
+    "summary": "Identity for a co-working space where people study, work or simply relax — behind every shape there is a story.",
+    "challenge": "Create a brand for a flexible space that offers privacy when needed and community when desired, bridging cultural heritage with modern function.",
+    "idea": "The name comes from an Arabic term for a traditional gathering platform. The icon draws on the geometric patterns of old mosque ceilings — structure, harmony and creativity.",
+    "result": "Clean contemporary type beside a cultural icon, in a warm earthy palette with cool neutral accents: an identity where tradition meets innovation.",
+    "gallery": []
+  },
+  {
+    "title": "PRD Real Estate",
+    "slug": "prd-real-estate",
+    "category": "Brand identity",
+    "tags": [
+      "Branding",
+      "Real estate"
+    ],
+    "year": "",
+    "client": "Protection Real Estate Development",
+    "featured": true,
+    "color": "#141414",
+    "cover": "",
+    "summary": "Identity for a developer focused on long-term security, innovation and excellence in real estate.",
+    "challenge": "PRD needed a brand that would earn the trust of homebuyers, investors, businesses and architects looking for secure, high-end developments.",
+    "idea": "A structured skyscraper icon symbolising ambition, progress and a future-oriented vision, paired with bold, modern typography.",
+    "result": "A timeless palette of Dirty White for transparency, Black for strength and Light Silver for innovation — a brand that stands for trust and longevity.",
+    "gallery": []
+  },
+  {
+    "title": "Intour Egypt",
+    "slug": "intour-egypt",
+    "category": "Brand identity",
+    "tags": [
+      "Branding",
+      "Travel"
+    ],
+    "year": "",
+    "client": "Intour Egypt",
+    "featured": true,
+    "color": "#D9A23A",
+    "cover": "",
+    "summary": "Identity for a team of travel experts crafting unforgettable, personalised journeys across Egypt.",
+    "challenge": "Position Intour Egypt as a trusted expert for travellers seeking immersive, well-guided cultural experiences.",
+    "idea": "An icon built on the Ankh — the ancient Egyptian key of life — with hieroglyphic-style patterns from temple wall carvings that carry the brand's storytelling.",
+    "result": "A palette drawn from Egypt itself: Golden Sun for adventure, Desert Sand for heritage and Deep Blue for the Nile and Red Sea.",
+    "gallery": []
+  },
+  {
+    "title": "Clover Coffee",
+    "slug": "clover-coffee",
+    "category": "Brand identity",
+    "tags": [
+      "Branding",
+      "Illustration"
+    ],
+    "year": "",
+    "client": "Clover Coffee",
+    "featured": true,
+    "color": "#2F5BA8",
+    "cover": "",
+    "summary": "A modern, youthful coffee brand for a new generation of coffee lovers.",
+    "challenge": "Stand out from traditional coffee brands and speak to young, trend-conscious coffee enthusiasts.",
+    "idea": "The clover plant naturally resembles a coffee bean — a custom clover illustration became a distinctive, artistic mark of freshness and authenticity.",
+    "result": "Chinese Blue sets the brand apart, with modern, slightly playful type: Clover Coffee as a lifestyle, not just a drink.",
+    "gallery": []
+  },
+  {
+    "title": "Ateeq",
+    "slug": "ateeq",
+    "category": "Brand identity",
+    "tags": [
+      "Branding",
+      "Arabic typography"
+    ],
+    "year": "",
+    "client": "Ateeq",
+    "featured": true,
+    "color": "#B5683F",
+    "cover": "",
+    "summary": "Identity for a Saudi online store offering unique, hard-to-find traditional items.",
+    "challenge": "Ateeq — “antique” in Arabic — needed to carry cultural richness and nostalgia while feeling at home in modern e-commerce.",
+    "idea": "A logo that blends traditional Arabic typography with modern aesthetics, and an icon drawn from Saudi heritage motifs and patterns.",
+    "result": "Earthy sand and clay tones with gold accents for timeless craftsmanship — an emotional connection to heritage, made accessible.",
+    "gallery": []
+  },
+  {
+    "title": "Typography & Lettering",
+    "slug": "typography",
+    "category": "Typography",
+    "tags": [
+      "Lettering",
+      "Calligraphy"
+    ],
+    "year": "",
+    "client": "",
+    "featured": true,
+    "color": "#E8DCC4",
+    "cover": "",
+    "summary": "A selection of artistic lettering and contemporary calligraphy pieces.",
+    "challenge": "",
+    "idea": "",
+    "result": "",
+    "gallery": []
+  },
+  {
+    "title": "Social Media",
+    "slug": "social-media",
+    "category": "Social media",
+    "tags": [
+      "Social media",
+      "Campaigns"
+    ],
+    "year": "",
+    "client": "",
+    "featured": true,
+    "color": "#2E4A3F",
+    "cover": "",
+    "summary": "Social media designs and campaigns for brands across Egypt and the Gulf.",
+    "challenge": "",
+    "idea": "",
+    "result": "",
+    "gallery": []
+  },
+  {
+    "title": "Campaign Key Visuals",
+    "slug": "campaign-kv",
+    "category": "Campaign KV",
+    "tags": [
+      "Key visual",
+      "Advertising"
+    ],
+    "year": "",
+    "client": "",
+    "featured": true,
+    "color": "#7A2E1E",
+    "cover": "",
+    "summary": "Key visuals for advertising campaigns.",
+    "challenge": "",
+    "idea": "",
+    "result": "",
+    "gallery": []
+  }
+]

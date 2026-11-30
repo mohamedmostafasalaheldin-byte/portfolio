@@ -1,0 +1,134 @@
+{
+  "name": "Mohamed Mostafa",
+  "role": "Senior Graphic Designer",
+  "location": "Egypt",
+  "available": true,
+  "email": "Mohamedmostafasalaheldin@gmail.com",
+  "phone": "+20 111 090 5219",
+  "socials": [
+    {
+      "label": "Behance",
+      "url": "https://www.behance.net/mohamedxi"
+    }
+  ],
+  "home": {
+    "headline": "Senior graphic designer crafting brands with a story",
+    "subline": "Branding · Typography · Social media · Campaign KV"
+  },
+  "testimonial": {
+    "show": false,
+    "quote": "",
+    "author": "",
+    "role": "",
+    "photo": ""
+  },
+  "work": {
+    "headline": "Brand identities, type & campaigns.",
+    "subline": "Selected work for clients across Egypt, Saudi Arabia and the UAE"
+  },
+  "about": {
+    "headline": "A decade of designing brands",
+    "portrait": "",
+    "intro": "I'm Mohamed Mostafa, a detail-oriented senior graphic designer with over a decade of experience in branding, typography and visual design.",
+    "points": [
+      {
+        "text": "I specialise in building complete brand identities and branding guidelines — strategic, cohesive visual languages that raise brand equity and connect with diverse audiences."
+      },
+      {
+        "text": "My passion goes beyond branding into artistic lettering and contemporary calligraphy, which I bring into my work to give every identity a unique, personal touch."
+      },
+      {
+        "text": "I lead and collaborate with creative teams, giving constructive feedback and holding every project to the highest standard — blending creativity with strategy to exceed expectations."
+      }
+    ],
+    "experience_title": "Experience",
+    "experience": [
+      {
+        "role": "Senior Graphic Designer",
+        "company": "9Yards Communications",
+        "place": "Abu Dhabi",
+        "years": "2024 — Present"
+      },
+      {
+        "role": "Senior Graphic Designer",
+        "company": "FIG",
+        "place": "Egypt",
+        "years": "2024 — 2025"
+      },
+      {
+        "role": "Senior Graphic Designer",
+        "company": "Floortec",
+        "place": "Egypt",
+        "years": "2023 — 2024"
+      },
+      {
+        "role": "Senior Graphic Designer",
+        "company": "ATEQ",
+        "place": "Saudi Arabia",
+        "years": "2022 — 2023"
+      },
+      {
+        "role": "Senior Graphic Designer",
+        "company": "JMI",
+        "place": "Egypt",
+        "years": "2022 — 2023"
+      },
+      {
+        "role": "Senior Graphic Designer",
+        "company": "Sigma Fit Egypt",
+        "place": "Egypt",
+        "years": "2021 — 2022"
+      }
+    ],
+    "skills": [
+      "Logo & brand identity",
+      "Typography & lettering",
+      "Social media design",
+      "Photoshop",
+      "Illustrator",
+      "InDesign",
+      "Premiere Pro"
+    ],
+    "clients_title": "Brands I've shaped",
+    "clients": [
+      {
+        "name": "Floortec",
+        "logo": ""
+      },
+      {
+        "name": "Taktaboth",
+        "logo": ""
+      },
+      {
+        "name": "PRD",
+        "logo": ""
+      },
+      {
+        "name": "Intour Egypt",
+        "logo": ""
+      },
+      {
+        "name": "Clover Coffee",
+        "logo": ""
+      },
+      {
+        "name": "Ateeq",
+        "logo": ""
+      }
+    ]
+  },
+  "contact": {
+    "headline": "Let's create something great together!",
+    "location_text": "Egypt — working with clients across the Gulf and worldwide"
+  },
+  "footer": {
+    "cta": "Ready to create together?",
+    "marquee": [
+      "Branding",
+      "Typography",
+      "Social media",
+      "Campaign KV",
+      "Get in touch"
+    ]
+  }
+}
