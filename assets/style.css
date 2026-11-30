@@ -164,7 +164,6 @@ img{display:block;max-width:100%}
 .sl-head h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(32px,4vw,56px);letter-spacing:-.02em}
 .sl-view{overflow:hidden}
 .sl-track{display:flex;gap:20px;width:max-content;animation:slide var(--dur,40s) linear infinite}
-.slider:hover .sl-track{animation-play-state:paused}
 .sl-item{display:block;flex:none;width:clamp(200px,22vw,340px);aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--bg2)}
 .sl-item img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
 .sl-item:hover img{transform:scale(1.04)}
