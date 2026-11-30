@@ -41,10 +41,7 @@ function footer(site) {
 
 function home(site, projects) {
   const list = projects.filter((p) => p.featured !== false);
-  const cols = [[], [], []];
-  const ratios = ['4/5', '1/1', '4/5', '1/1', '4/5', '1/1'];
-  list.forEach((p, i) => cols[i % 3].push({ p, r: ratios[(i + Math.floor(i / 3)) % ratios.length] }));
-  const tile = ({ p, r }) => `<a class="tile rv" href="${projectUrl(p)}" style="--r:${r}">
+  const tile = (p) => `<a class="tile rv" href="${projectUrl(p)}">
       ${media(p.cover, p.color, p.title)}
       <div class="cap"><b>${esc(p.title)}</b><span>${esc(p.category)}</span></div></a>`;
   const t = site.testimonial || {};
@@ -54,7 +51,7 @@ function home(site, projects) {
     <p class="sub rv">${esc(site.home?.subline)}</p>
     <div class="meta">${site.available ? '<span><span class="dot"></span>Available for work</span>' : '<span></span>'}<span style="color:var(--muted)">${esc(site.location)}</span></div>
   </section>
-  <section class="wall">${cols.map((c) => `<div class="col">${c.map(tile).join('')}</div>`).join('')}</section>
+  <section class="wall">${list.map(tile).join('')}</section>
   ${t.show ? `<section class="quote wrap rv">
     <div class="ava">${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.author)}">` : ''}</div>
     <p>“${esc(t.quote)}”</p><small>${esc(t.author)}${t.role ? ', ' + esc(t.role) : ''}</small>
@@ -162,14 +159,4 @@ const PAGES = { home, work, about, contact, project };
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
   document.querySelectorAll('.rv').forEach((el) => io.observe(el));
 
-  // parallax columns on home wall
-  const cols = document.querySelectorAll('.wall .col');
-  if (cols.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const speeds = [-0.06, 0.04, -0.02];
-    const tick = () => {
-      if (innerWidth > 600) cols.forEach((c, i) => { c.style.transform = `translateY(${scrollY * speeds[i]}px)`; });
-    };
-    addEventListener('scroll', () => requestAnimationFrame(tick), { passive: true });
-    tick();
-  }
 })();
