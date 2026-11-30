@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Portfolio editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0C0E0F;color:#fff;font-size:14px;height:100vh;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.app{display:grid;grid-template-columns:440px 1fr;height:100vh}
+.side{display:flex;flex-direction:column;border-right:1px solid #2A2E30;background:#121516;min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #2A2E30}
+.top b{flex:1;font-size:15px}
+.tabs{display:flex;gap:4px;padding:10px 16px;border-bottom:1px solid #2A2E30}
+.tab{background:none;border:1px solid transparent;border-radius:999px;padding:7px 14px;color:#9BA1A4}
+.tab.on{border-color:#3A3F42;color:#fff}
+.scroll{flex:1;overflow:auto;padding:16px}
+.pub{background:#FF4A2E;color:#0C0E0F;border:0;border-radius:999px;padding:9px 16px;font-weight:600}
+.pub:disabled{opacity:.4;cursor:default}
+.ghost{background:none;border:1px solid #2A2E30;border-radius:8px;padding:8px 12px}
+.ghost:hover{border-color:#4A5053}
+.danger{color:#FF7A66}
+.status{font-size:12px;color:#9BA1A4;padding:8px 16px;border-top:1px solid #2A2E30;min-height:34px}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pitem{display:flex;align-items:center;gap:10px;background:#181B1D;border:1px solid #2A2E30;border-radius:10px;padding:8px}
+.pitem.drag{opacity:.4}.pitem.over{border-color:#FF4A2E}
+.pitem img,.pitem .sw{width:64px;height:36px;object-fit:cover;border-radius:4px;flex:none}
+.pitem .t{flex:1;min-width:0}
+.pitem .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .t small{color:#9BA1A4}
+.grip{cursor:grab;color:#6E7477;padding:0 4px;user-select:none}
+.mini{background:none;border:0;color:#9BA1A4;padding:4px 6px;border-radius:6px}
+.mini:hover{background:#24282A;color:#fff}
+label.f{display:block;margin:0 0 14px}
+label.f span{display:block;font-size:12px;color:#9BA1A4;margin-bottom:6px}
+input[type=text],textarea,select{width:100%;background:#0C0E0F;border:1px solid #2A2E30;border-radius:8px;padding:9px 11px;outline:none}
+input[type=text]:focus,textarea:focus,select:focus{border-color:#FF4A2E}
+textarea{resize:vertical;min-height:70px;line-height:1.5}
+.chk{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.gi{position:relative;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#181B1D;aspect-ratio:16/9;cursor:grab}
+.gi img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.gi.cover{border-color:#FF4A2E}
+.gi.over{outline:2px dashed #FF4A2E}
+.gi .acts{position:absolute;inset:auto 4px 4px auto;display:flex;gap:2px}
+.gi .acts button{background:rgba(0,0,0,.7);border:0;border-radius:6px;width:24px;height:24px;font-size:12px;color:#fff}
+.gi .badge{position:absolute;left:4px;top:4px;background:#FF4A2E;color:#0C0E0F;font-size:10px;font-weight:600;border-radius:4px;padding:2px 5px}
+.hint{font-size:12px;color:#6E7477;margin:-6px 0 14px}
+.box{border:1px solid #2A2E30;border-radius:10px;padding:12px;margin:0 0 10px}
+.sec{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#FF4A2E;margin:20px 0 12px}
+.prev{display:flex;flex-direction:column;min-width:0;background:#08090A}
+.pbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid #2A2E30;flex-wrap:wrap}
+.pbar select{width:auto}
+.frame-wrap{flex:1;display:flex;justify-content:center;overflow:auto;padding:16px}
+iframe{border:0;background:#0C0E0F;border-radius:8px;width:100%;height:100%}
+.mob iframe{width:390px}
+.login{max-width:520px;margin:10vh auto;padding:32px;background:#121516;border:1px solid #2A2E30;border-radius:14px;overflow:auto;max-height:80vh}
+.login h1{font-size:22px;margin:0 0 8px}
+.login p,.login li{color:#C4C9CC;line-height:1.6}
+.err{color:#FF7A66;margin-top:10px}
+@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:55vh 45vh}.side{border-right:0;border-bottom:1px solid #2A2E30}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ===== Portfolio editor =====
+   Edits content/site.json and content/projects.json with a live preview,
+   then publishes everything to GitHub in one commit. */
+
+const CFG_KEY = 'pf-editor-cfg';
+const S = { cfg: null, site: null, projects: null, saved: '', blobs: {}, files: {}, tab: 'projects', sel: null, page: 'index.html', mobile: false, busy: false };
+const root = document.getElementById('root');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slugify = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9؀-ۿ]+/g, '-').replace(/^-|-$/g, '') || 'project-' + Date.now();
+const dirty = () => JSON.stringify([S.site, S.projects]) !== S.saved || Object.keys(S.files).length > 0;
+
+/* ---------- GitHub ---------- */
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com/repos/' + S.cfg.repo + path, {
+    ...opts,
+    headers: { Authorization: 'Bearer ' + S.cfg.token, Accept: opts.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) }
+  });
+  if (!r.ok) throw new Error('GitHub ' + r.status + ': ' + (await r.text()).slice(0, 160));
+  return opts.raw ? r.text() : r.json();
+}
+const b64 = (str) => { const bytes = new TextEncoder().encode(str); let bin = ''; bytes.forEach((b) => bin += String.fromCharCode(b)); return btoa(bin); };
+
+async function loadAll() {
+  const repo = await gh('');
+  S.branch = repo.default_branch;
+  const [site, projects] = await Promise.all([
+    gh('/contents/content/site.json?ref=' + S.branch, { raw: true }),
+    gh('/contents/content/projects.json?ref=' + S.branch, { raw: true })
+  ]);
+  S.site = JSON.parse(site); S.projects = JSON.parse(projects);
+  S.saved = JSON.stringify([S.site, S.projects]);
+}
+
+async function publish() {
+  if (S.busy) return;
+  S.busy = true; status('Publishing…'); renderSide();
+  try {
+    const ref = await gh('/git/ref/heads/' + S.branch);
+    const base = await gh('/git/commits/' + ref.object.sha);
+    const tree = [];
+    for (const [path, data] of Object.entries(S.files)) {
+      const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: data, encoding: 'base64' }) });
+      tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    for (const [path, obj] of [['content/site.json', S.site], ['content/projects.json', S.projects]]) {
+      const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64(JSON.stringify(obj, null, 2) + '\n'), encoding: 'base64' }) });
+      tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    const t = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
+    const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Update portfolio content', tree: t.sha, parents: [ref.object.sha] }) });
+    await gh('/git/refs/heads/' + S.branch, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+    S.files = {}; S.saved = JSON.stringify([S.site, S.projects]);
+    status('Published ✓ — live on your site in about 1–3 minutes.');
+  } catch (e) { status('Could not publish: ' + e.message, true); }
+  S.busy = false; renderSide();
+}
+
+/* ---------- images: resize in the browser, keep until publish ---------- */
+function addImages(fileList, done) {
+  [...fileList].forEach((file) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.min(2000, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      c.toBlob((blob) => {
+        const name = slugify(file.name.replace(/\.[^.]+$/, '')) + '-' + Date.now().toString(36) + '.jpg';
+        const path = '/images/' + name;
+        S.blobs[path] = URL.createObjectURL(blob);
+        const fr = new FileReader();
+        fr.onload = () => { S.files['images/' + name] = fr.result.split(',')[1]; done(path); };
+        fr.readAsDataURL(blob);
+      }, 'image/jpeg', 0.82);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+const src = (p) => S.blobs[p] || p;
+
+/* ---------- live preview ---------- */
+let tmr;
+function refresh() {
+  window.__DRAFT = { 'content/site.json': S.site, 'content/projects.json': S.projects, blobs: S.blobs };
+  clearTimeout(tmr);
+  tmr = setTimeout(() => {
+    const f = document.getElementById('pf');
+    if (!f) return;
+    const y = (() => { try { return f.contentWindow.scrollY; } catch (e) { return 0; } })();
+    const want = S.page;
+    if (f.dataset.page !== want) { f.dataset.page = want; f.src = want; return; }
+    f.contentWindow.location.reload();
+    f.onload = () => { try { f.contentWindow.document.querySelectorAll('.rv').forEach((e) => e.classList.add('in')); f.contentWindow.scrollTo(0, y); } catch (e) {} f.onload = null; };
+  }, 350);
+  const sb = document.getElementById('pubbtn');
+  if (sb) sb.disabled = !dirty() || S.busy;
+}
+function status(t, err) { const el = document.getElementById('status'); if (el) { el.textContent = t; el.style.color = err ? '#FF7A66' : '#9BA1A4'; } }
+
+/* ---------- sortable (drag + drop) ---------- */
+function sortable(container, sel, arr, onDone) {
+  let from = null;
+  container.querySelectorAll(sel).forEach((el, i) => {
+    el.draggable = true;
+    el.addEventListener('dragstart', (e) => { from = i; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+    el.addEventListener('dragend', () => el.classList.remove('drag'));
+    el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault(); el.classList.remove('over');
+      if (from === null || from === i) return;
+      const [m] = arr.splice(from, 1); arr.splice(i, 0, m); from = null; onDone();
+    });
+  });
+}
+const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+
+/* ---------- UI ---------- */
+function renderApp() {
+  root.innerHTML = `<div class="app">
+    <aside class="side">
+      <div class="top"><b>${esc(S.site.name)} — editor</b><a class="ghost" href="index.html" target="_blank">View site ↗</a><button id="pubbtn" class="pub">Publish</button></div>
+      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="site">Site texts</button></div>
+      <div class="scroll" id="side"></div>
+      <div class="status" id="status">Changes show in the preview right away. Press Publish when you're happy.</div>
+    </aside>
+    <section class="prev">
+      <div class="pbar">
+        <select id="pagesel"></select>
+        <button class="ghost" id="devbtn">Mobile view</button>
+        <span style="flex:1"></span><span style="color:#6E7477;font-size:12px">Live preview — not published yet</span>
+      </div>
+      <div class="frame-wrap" id="fw"><iframe id="pf" data-page="" title="Preview"></iframe></div>
+    </section></div>`;
+  document.getElementById('pubbtn').onclick = publish;
+  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { S.tab = b.dataset.t; S.sel = null; renderSide(); });
+  document.getElementById('devbtn').onclick = (e) => { S.mobile = !S.mobile; document.getElementById('fw').classList.toggle('mob', S.mobile); e.target.textContent = S.mobile ? 'Desktop view' : 'Mobile view'; };
+  document.getElementById('pagesel').onchange = (e) => { S.page = e.target.value; refresh(); };
+  renderSide();
+  window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+}
+
+function renderPageSel() {
+  const opts = [['index.html', 'Home'], ['work.html', 'Work'], ['about.html', 'About'], ['contact.html', 'Contact'],
+    ...S.projects.map((p) => ['project.html?p=' + encodeURIComponent(p.slug), 'Project — ' + p.title])];
+  const sel = document.getElementById('pagesel');
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}" ${v === S.page ? 'selected' : ''}>${esc(l)}</option>`).join('');
+}
+
+function renderSide() {
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tab));
+  const box = document.getElementById('side');
+  if (S.tab === 'projects') S.sel === null ? projectList(box) : projectForm(box, S.projects[S.sel]);
+  else siteForm(box);
+  renderPageSel(); refresh();
+}
+
+function projectList(box) {
+  box.innerHTML = `<p class="hint" style="margin:0 0 12px">Drag ⋮⋮ to reorder. This order is used on the home and work pages.</p>
+    <div class="plist">${S.projects.map((p, i) => `<div class="pitem">
+      <span class="grip">⋮⋮</span>
+      ${p.cover ? `<img src="${esc(src(p.cover))}" alt="">` : `<span class="sw" style="background:${esc(p.color || '#1F2326')}"></span>`}
+      <div class="t"><b>${esc(p.title || 'Untitled')}</b><small>${esc(p.category)}${p.featured === false ? ' · hidden on home' : ''}</small></div>
+      <button class="mini" data-up="${i}" title="Move up">↑</button><button class="mini" data-down="${i}" title="Move down">↓</button>
+      <button class="mini" data-edit="${i}">Edit</button></div>`).join('')}</div>
+    <button class="ghost" id="addp" style="margin-top:12px;width:100%">+ New project</button>`;
+  sortable(box.querySelector('.plist'), '.pitem', S.projects, renderSide);
+  box.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.up, -1); renderSide(); });
+  box.querySelectorAll('[data-down]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.down, 1); renderSide(); });
+  box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => { S.sel = +b.dataset.edit; S.page = 'project.html?p=' + encodeURIComponent(S.projects[S.sel].slug); renderSide(); });
+  box.querySelector('#addp').onclick = () => {
+    S.projects.unshift({ title: 'New project', slug: 'new-project-' + Date.now().toString(36), category: 'Brand identity', tags: [], year: String(new Date().getFullYear()), client: '', featured: true, color: '#1F2326', cover: '', summary: '', challenge: '', idea: '', result: '', gallery: [] });
+    S.sel = 0; S.page = 'project.html?p=' + encodeURIComponent(S.projects[0].slug); renderSide();
+  };
+}
+
+function projectForm(box, p) {
+  const cats = ['Brand identity', 'Logo design', 'Typography', 'Social media', 'Campaign KV', 'Packaging'];
+  if (p.category && !cats.includes(p.category)) cats.push(p.category);
+  box.innerHTML = `
+    <button class="ghost" id="back" style="margin-bottom:16px">← All projects</button>
+    <label class="f"><span>Project name</span><input type="text" data-k="title" value="${esc(p.title)}"></label>
+    <label class="f"><span>Category</span><select data-k="category">${cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="f"><span>Tags (comma separated)</span><input type="text" data-k="tags" value="${esc((p.tags || []).join(', '))}"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <label class="f"><span>Client</span><input type="text" data-k="client" value="${esc(p.client)}"></label>
+      <label class="f"><span>Year</span><input type="text" data-k="year" value="${esc(p.year)}"></label>
+    </div>
+    <label class="chk"><input type="checkbox" data-k="featured" ${p.featured !== false ? 'checked' : ''}> Show on home page</label>
+    <div class="sec">Images</div>
+    <p class="hint">Drag to reorder. ★ makes an image the cover (shown on home and work).</p>
+    <div class="gal">${(p.gallery || []).map((g, i) => `<div class="gi ${g === p.cover ? 'cover' : ''}">
+      <img src="${esc(src(g))}" alt="">${g === p.cover ? '<span class="badge">COVER</span>' : ''}
+      <div class="acts"><button data-cov="${i}" title="Make cover">★</button><button data-del="${i}" title="Remove">✕</button></div></div>`).join('')}</div>
+    <label class="ghost" style="display:block;text-align:center;cursor:pointer">+ Add images<input type="file" id="up" accept="image/*" multiple hidden></label>
+    <div class="sec">Text</div>
+    <label class="f"><span>Short summary</span><textarea data-k="summary">${esc(p.summary)}</textarea></label>
+    <label class="f"><span>The challenge</span><textarea data-k="challenge">${esc(p.challenge)}</textarea></label>
+    <label class="f"><span>The idea</span><textarea data-k="idea">${esc(p.idea)}</textarea></label>
+    <label class="f"><span>The result</span><textarea data-k="result">${esc(p.result)}</textarea></label>
+    <div class="sec">Advanced</div>
+    <label class="f"><span>Link name (lowercase, no spaces)</span><input type="text" data-k="slug" value="${esc(p.slug)}"></label>
+    <label class="f"><span>Placeholder colour (when no images)</span><input type="text" data-k="color" value="${esc(p.color)}"></label>
+    <button class="ghost danger" id="delp" style="width:100%;margin-top:8px">Delete project</button>`;
+  box.querySelector('#back').onclick = () => { S.sel = null; renderSide(); };
+  box.querySelectorAll('[data-k]').forEach((el) => {
+    const k = el.dataset.k;
+    const ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(ev, () => {
+      if (k === 'tags') p.tags = el.value.split(',').map((s) => s.trim()).filter(Boolean);
+      else if (k === 'featured') p.featured = el.checked;
+      else if (k === 'slug') { p.slug = slugify(el.value); S.page = 'project.html?p=' + encodeURIComponent(p.slug); renderPageSel(); }
+      else p[k] = el.value;
+      refresh();
+    });
+  });
+  sortable(box.querySelector('.gal'), '.gi', p.gallery, () => projectForm(box, p) || refresh());
+  box.querySelectorAll('[data-cov]').forEach((b) => b.onclick = () => { p.cover = p.gallery[+b.dataset.cov]; projectForm(box, p); refresh(); });
+  box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => {
+    const g = p.gallery.splice(+b.dataset.del, 1)[0];
+    if (p.cover === g) p.cover = p.gallery[0] || '';
+    projectForm(box, p); refresh();
+  });
+  box.querySelector('#up').onchange = (e) => addImages(e.target.files, (path) => {
+    p.gallery = p.gallery || []; p.gallery.push(path); if (!p.cover) p.cover = path; projectForm(box, p); refresh();
+  });
+  box.querySelector('#delp').onclick = () => {
+    if (!confirm('Delete "' + p.title + '"? It disappears from the site when you publish.')) return;
+    S.projects.splice(S.sel, 1); S.sel = null; S.page = 'work.html'; renderSide();
+  };
+}
+
+/* generic form for site.json */
+const IMAGE_KEYS = ['portrait', 'photo', 'logo'];
+const LONG_KEYS = ['headline', 'intro', 'quote', 'text', 'clients_title', 'cta', 'subline'];
+const LABELS = { home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
+const label = (k) => LABELS[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
+const blank = (v) => typeof v === 'string' ? '' : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
+
+function siteForm(box) {
+  box.innerHTML = '';
+  const order = ['name', 'role', 'location', 'available', 'email', 'phone', 'socials', 'home', 'testimonial', 'work', 'about', 'contact', 'footer'];
+  const keys = [...order.filter((k) => k in S.site), ...Object.keys(S.site).filter((k) => !order.includes(k))];
+  keys.forEach((k) => box.appendChild(field(S.site, k, 0)));
+  box.querySelectorAll('[data-page]').forEach((el) => el.addEventListener('focusin', () => { if (S.page !== el.dataset.page) { S.page = el.dataset.page; renderPageSel(); refresh(); } }));
+}
+
+function field(obj, k, depth, pageHint) {
+  const v = obj[k];
+  const wrap = document.createElement('div');
+  const page = pageHint || ({ home: 'index.html', testimonial: 'index.html', work: 'work.html', about: 'about.html', contact: 'contact.html' })[k];
+  if (page) wrap.dataset.page = page;
+  if (typeof v === 'boolean') {
+    wrap.innerHTML = `<label class="chk"><input type="checkbox" ${v ? 'checked' : ''}> ${esc(label(k))}</label>`;
+    wrap.querySelector('input').onchange = (e) => { obj[k] = e.target.checked; refresh(); };
+  } else if (typeof v === 'string' && IMAGE_KEYS.includes(k)) {
+    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span></label>
+      <div style="display:flex;gap:10px;align-items:center;margin:-8px 0 14px">
+        ${v ? `<img src="${esc(src(v))}" style="width:72px;height:72px;object-fit:cover;border-radius:8px">` : ''}
+        <label class="ghost" style="cursor:pointer">${v ? 'Replace' : 'Upload'}<input type="file" accept="image/*" hidden></label>
+        ${v ? '<button class="mini danger">Remove</button>' : ''}</div>`;
+    wrap.querySelector('input').onchange = (e) => addImages([e.target.files[0]], (p) => { obj[k] = p; wrap.replaceWith(field(obj, k, depth, page)); refresh(); });
+    const rm = wrap.querySelector('.danger'); if (rm) rm.onclick = () => { obj[k] = ''; wrap.replaceWith(field(obj, k, depth, page)); refresh(); };
+  } else if (typeof v === 'string') {
+    const long = LONG_KEYS.includes(k) || v.length > 70;
+    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span>${long ? `<textarea>${esc(v)}</textarea>` : `<input type="text" value="${esc(v)}">`}</label>`;
+    wrap.querySelector('input,textarea').oninput = (e) => { obj[k] = e.target.value; refresh(); };
+  } else if (Array.isArray(v) && (v.length === 0 || typeof v[0] === 'string')) {
+    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span><textarea>${esc(v.join('\n'))}</textarea></label>`;
+    wrap.querySelector('textarea').oninput = (e) => { obj[k] = e.target.value.split('\n').map((s) => s.trim()).filter(Boolean); refresh(); };
+  } else if (Array.isArray(v)) {
+    wrap.innerHTML = `<div class="sec">${esc(label(k))}</div><div class="items"></div><button class="ghost add" style="width:100%;margin-bottom:14px">+ Add</button>`;
+    const items = wrap.querySelector('.items');
+    const draw = () => {
+      items.innerHTML = '';
+      v.forEach((it, i) => {
+        const b = document.createElement('div'); b.className = 'box';
+        b.innerHTML = `<div style="display:flex;justify-content:flex-end;gap:2px;margin:-4px -4px 6px 0"><button class="mini">↑</button><button class="mini">↓</button><button class="mini danger">✕</button></div>`;
+        const [up, dn, del] = b.querySelectorAll('button');
+        up.onclick = () => { move(v, i, -1); draw(); refresh(); };
+        dn.onclick = () => { move(v, i, 1); draw(); refresh(); };
+        del.onclick = () => { v.splice(i, 1); draw(); refresh(); };
+        Object.keys(it).forEach((kk) => b.appendChild(field(it, kk, depth + 1, page)));
+        items.appendChild(b);
+      });
+    };
+    draw();
+    wrap.querySelector('.add').onclick = () => { v.push(v.length ? blank(v[0]) : { text: '' }); draw(); refresh(); };
+  } else if (v && typeof v === 'object') {
+    wrap.innerHTML = `<div class="sec">${esc(label(k))}</div>`;
+    Object.keys(v).forEach((kk) => wrap.appendChild(field(v, kk, depth + 1, page)));
+  }
+  return wrap;
+}
+
+/* ---------- sign in ---------- */
+function renderLogin(err) {
+  const c = S.cfg || {};
+  root.innerHTML = `<div class="login">
+    <h1>Portfolio editor</h1>
+    <p>Connect this editor to your GitHub repository once. Your key stays on this device only.</p>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:#FF4A2E">GitHub → New fine-grained token</a>.</li>
+      <li>Name: <b>portfolio editor</b>. Expiration: up to you (e.g. 1 year).</li>
+      <li>Repository access: <b>Only select repositories</b> → <b>portfolio</b>.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+      <li>Generate token, copy it and paste it below.</li>
+    </ol>
+    <label class="f"><span>Repository (owner/name)</span><input type="text" id="repo" value="${esc(c.repo || 'mohamedmostafasalaheldin-byte/portfolio')}"></label>
+    <label class="f"><span>GitHub token</span><input type="text" id="tok" placeholder="github_pat_…" value=""></label>
+    <button class="pub" id="go">Connect</button>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+  </div>`;
+  document.getElementById('go').onclick = async () => {
+    S.cfg = { repo: document.getElementById('repo').value.trim(), token: document.getElementById('tok').value.trim() };
+    try { await start(); localStorage.setItem(CFG_KEY, JSON.stringify(S.cfg)); }
+    catch (e) { renderLogin('Could not connect: ' + e.message); }
+  };
+}
+
+async function start() {
+  root.innerHTML = '<p style="padding:40px;color:#9BA1A4">Loading…</p>';
+  await loadAll();
+  renderApp();
+}
+
+(async function () {
+  try { S.cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) {}
+  if (!S.cfg) return renderLogin();
+  try { await start(); } catch (e) { renderLogin('Could not connect: ' + e.message); }
+})();
+</script>
+</body>
+</html>

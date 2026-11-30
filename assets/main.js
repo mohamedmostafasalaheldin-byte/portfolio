@@ -4,7 +4,13 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (sel) => document.querySelector(sel);
 
+// When shown inside the admin editor, read the unsaved draft instead of the published files.
+function draft() { try { return window.parent !== window && window.parent.__DRAFT ? window.parent.__DRAFT : null; } catch (e) { return null; } }
+const u = (s) => { const d = draft(); return (d && d.blobs && d.blobs[s]) || s; };
+
 async function load(path) {
+  const d = draft();
+  if (d && d[path]) return JSON.parse(JSON.stringify(d[path]));
   const r = await fetch(path + '?v=' + Date.now());
   if (!r.ok) throw new Error('Could not load ' + path);
   return r.json();
@@ -12,7 +18,7 @@ async function load(path) {
 
 function media(src, color, label) {
   return src
-    ? `<div class="media"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy"></div>`
+    ? `<div class="media"><img src="${esc(u(src))}" alt="${esc(label)}" loading="lazy"></div>`
     : `<div class="media"><div class="ph" style="--c:${esc(color || '#1F2326')}">${esc(label || 'Image')}</div></div>`;
 }
 
@@ -53,7 +59,7 @@ function home(site, projects) {
   </section>
   <section class="wall">${list.map(tile).join('')}</section>
   ${t.show ? `<section class="quote wrap rv">
-    <div class="ava">${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.author)}">` : ''}</div>
+    <div class="ava">${t.photo ? `<img src="${esc(u(t.photo))}" alt="${esc(t.author)}">` : ''}</div>
     <p>“${esc(t.quote)}”</p><small>${esc(t.author)}${t.role ? ', ' + esc(t.role) : ''}</small>
   </section>` : ''}`;
 }
@@ -91,7 +97,7 @@ function about(site, projects) {
   </section>` : ''}
   ${(a.clients || []).length ? `<section class="clients wrap">
     <h2 class="rv">${esc(a.clients_title)}</h2>
-    <div class="logos">${a.clients.map((c) => c.logo ? `<img src="${esc(c.logo)}" alt="${esc(c.name)}">` : `<span>${esc(c.name)}</span>`).join('')}</div>
+    <div class="logos">${a.clients.map((c) => c.logo ? `<img src="${esc(u(c.logo))}" alt="${esc(c.name)}">` : `<span>${esc(c.name)}</span>`).join('')}</div>
   </section>` : ''}`;
 }
 
@@ -128,7 +134,7 @@ function project(site, projects) {
   </section>
   <section class="p-cover wrap rv">${media(p.cover, p.color, p.title)}</section>
   <section class="wrap"><div class="p-text">${block('The challenge', p.challenge)}${block('The idea', p.idea)}${block('The result', p.result)}</div></section>
-  ${(p.gallery || []).length ? `<section class="wrap p-gal">${p.gallery.map((g) => `<img class="rv" src="${esc(g)}" alt="${esc(p.title)}" loading="lazy">`).join('')}</section>` : ''}
+  ${(p.gallery || []).length ? `<section class="wrap p-gal">${p.gallery.map((g) => `<img class="rv" src="${esc(u(g))}" alt="${esc(p.title)}" loading="lazy">`).join('')}</section>` : ''}
   ${next && next !== p ? `<a class="p-next wrap" href="${projectUrl(next)}"><small>Next project</small><b>${esc(next.title)} →</b></a>` : ''}`;
 }
 
