@@ -99,6 +99,8 @@ async function loadAll() {
     gh('/contents/content/projects.json?ref=' + S.branch, { raw: true })
   ]);
   S.site = JSON.parse(site); S.projects = JSON.parse(projects);
+  S.site.layout = { home_columns: '2', work_columns: '2', project_columns: '1', ...(S.site.layout || {}) };
+  S.projects.forEach((p) => { if (!p.rows || !p.rows.length) p.rows = (p.gallery || []).length ? [{ cols: S.site.layout.project_columns, ratio: 'auto', images: [...p.gallery] }] : []; syncGallery(p); });
   S.saved = JSON.stringify([S.site, S.projects]);
 }
 
@@ -147,6 +149,8 @@ function addImages(fileList, done) {
   });
 }
 const src = (p) => S.blobs[p] || p;
+const syncGallery = (p) => { p.rows = (p.rows || []).filter((r) => r.images.length || r._new); p.gallery = p.rows.flatMap((r) => r.images); if (p.cover && !p.gallery.includes(p.cover)) p.cover = p.gallery[0] || ''; if (!p.cover) p.cover = p.gallery[0] || ''; };
+const RATIOS = [['auto', 'Original'], ['1/1', 'Square 1:1'], ['4/5', 'Portrait 4:5'], ['3/4', 'Portrait 3:4'], ['16/9', 'Landscape 16:9']];
 
 /* ---------- live preview ---------- */
 let tmr;
@@ -239,7 +243,7 @@ function projectList(box) {
   box.querySelectorAll('[data-down]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.down, 1); renderSide(); });
   box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => { S.sel = +b.dataset.edit; S.page = 'project.html?p=' + encodeURIComponent(S.projects[S.sel].slug); renderSide(); });
   box.querySelector('#addp').onclick = () => {
-    S.projects.unshift({ title: 'New project', slug: 'new-project-' + Date.now().toString(36), category: 'Brand identity', tags: [], year: String(new Date().getFullYear()), client: '', featured: true, color: '#1F2326', cover: '', summary: '', challenge: '', idea: '', result: '', gallery: [] });
+    S.projects.unshift({ title: 'New project', slug: 'new-project-' + Date.now().toString(36), category: 'Brand identity', tags: [], year: String(new Date().getFullYear()), client: '', featured: true, color: '#1F2326', cover: '', summary: '', challenge: '', idea: '', result: '', gallery: [], rows: [] });
     S.sel = 0; S.page = 'project.html?p=' + encodeURIComponent(S.projects[0].slug); renderSide();
   };
 }
@@ -258,11 +262,23 @@ function projectForm(box, p) {
     </div>
     <label class="chk"><input type="checkbox" data-k="featured" ${p.featured !== false ? 'checked' : ''}> Show on home page</label>
     <div class="sec">Images</div>
-    <p class="hint">Drag to reorder. ★ makes an image the cover (shown on home and work).</p>
-    <div class="gal">${(p.gallery || []).map((g, i) => `<div class="gi ${g === p.cover ? 'cover' : ''}">
-      <img src="${esc(src(g))}" alt="">${g === p.cover ? '<span class="badge">COVER</span>' : ''}
-      <div class="acts"><button data-cov="${i}" title="Make cover">★</button><button data-del="${i}" title="Remove">✕</button></div></div>`).join('')}</div>
-    <label class="ghost" style="display:block;text-align:center;cursor:pointer">+ Add images<input type="file" id="up" accept="image/*" multiple hidden></label>
+    <p class="hint">Each row shows 1–4 images side by side. Drag images between rows. ★ sets the cover.</p>
+    <div id="rows">${(p.rows || []).map((r, ri) => `<div class="box rowbox" data-row="${ri}">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
+        <b style="flex:1;font-size:12px;color:#9BA1A4;white-space:nowrap">ROW ${ri + 1}</b>
+        <select data-cols="${ri}" style="width:auto;padding:5px 8px">${['1', '2', '3', '4'].map((c) => `<option value="${c}" ${String(r.cols) === c ? 'selected' : ''}>${c} per row</option>`).join('')}</select>
+        <select data-ratio="${ri}" style="width:auto;padding:5px 8px">${RATIOS.map(([v, l]) => `<option value="${v}" ${(r.ratio || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <button class="mini" data-rup="${ri}" title="Move row up">↑</button><button class="mini" data-rdown="${ri}" title="Move row down">↓</button><button class="mini danger" data-rdel="${ri}" title="Delete row">✕</button>
+      </div>
+      <div class="gal" style="grid-template-columns:repeat(${Math.max(1, Math.min(4, +r.cols || 1))},1fr)">${r.images.map((g, i) => `<div class="gi ${g === p.cover ? 'cover' : ''}" data-ri="${ri}" data-ii="${i}">
+        <img src="${esc(src(g))}" alt="">${g === p.cover ? '<span class="badge">COVER</span>' : ''}
+        <div class="acts"><button data-cov="${ri}:${i}" title="Make cover">★</button><button data-del="${ri}:${i}" title="Remove">✕</button></div></div>`).join('')}</div>
+      <label class="mini" style="display:inline-block;cursor:pointer;margin-top:2px">+ Add images to this row<input type="file" data-upr="${ri}" accept="image/*" multiple hidden></label>
+    </div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+      <label class="ghost" style="text-align:center;cursor:pointer">+ New row with images<input type="file" id="uprow" accept="image/*" multiple hidden></label>
+      <select id="regroup" style="padding:8px"><option value="">Quick layout…</option><option value="1">All rows: 1 per row</option><option value="2">All rows: 2 per row</option><option value="3">All rows: 3 per row</option><option value="4">All rows: 4 per row</option></select>
+    </div>
     <div class="sec">Text</div>
     <label class="f"><span>Short summary</span><textarea data-k="summary">${esc(p.summary)}</textarea></label>
     <label class="f"><span>The challenge</span><textarea data-k="challenge">${esc(p.challenge)}</textarea></label>
@@ -284,16 +300,51 @@ function projectForm(box, p) {
       refresh();
     });
   });
-  sortable(box.querySelector('.gal'), '.gi', p.gallery, () => projectForm(box, p) || refresh());
-  box.querySelectorAll('[data-cov]').forEach((b) => b.onclick = () => { p.cover = p.gallery[+b.dataset.cov]; projectForm(box, p); refresh(); });
-  box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => {
-    const g = p.gallery.splice(+b.dataset.del, 1)[0];
-    if (p.cover === g) p.cover = p.gallery[0] || '';
-    projectForm(box, p); refresh();
+  const redraw = () => { syncGallery(p); projectForm(box, p); refresh(); };
+  const at = (s) => s.split(':').map(Number);
+  // drag images within and between rows
+  let dragFrom = null;
+  box.querySelectorAll('.gi').forEach((el) => {
+    el.draggable = true;
+    el.addEventListener('dragstart', () => { dragFrom = [+el.dataset.ri, +el.dataset.ii]; el.classList.add('drag'); });
+    el.addEventListener('dragend', () => el.classList.remove('drag'));
+    el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault(); e.stopPropagation(); el.classList.remove('over');
+      if (!dragFrom) return;
+      const [fr, fi] = dragFrom, tr = +el.dataset.ri, ti = +el.dataset.ii; dragFrom = null;
+      const [img] = p.rows[fr].images.splice(fi, 1); p.rows[tr].images.splice(ti, 0, img); redraw();
+    });
   });
-  box.querySelector('#up').onchange = (e) => addImages(e.target.files, (path) => {
-    p.gallery = p.gallery || []; p.gallery.push(path); if (!p.cover) p.cover = path; projectForm(box, p); refresh();
+  box.querySelectorAll('.rowbox').forEach((rb) => {
+    rb.addEventListener('dragover', (e) => e.preventDefault());
+    rb.addEventListener('drop', (e) => {
+      e.preventDefault(); if (!dragFrom) return;
+      const [fr, fi] = dragFrom; dragFrom = null;
+      const [img] = p.rows[fr].images.splice(fi, 1); p.rows[+rb.dataset.row].images.push(img); redraw();
+    });
   });
+  box.querySelectorAll('[data-cols]').forEach((s) => s.onchange = () => { p.rows[+s.dataset.cols].cols = s.value; redraw(); });
+  box.querySelectorAll('[data-ratio]').forEach((s) => s.onchange = () => { p.rows[+s.dataset.ratio].ratio = s.value; redraw(); });
+  box.querySelectorAll('[data-rup]').forEach((b) => b.onclick = () => { move(p.rows, +b.dataset.rup, -1); redraw(); });
+  box.querySelectorAll('[data-rdown]').forEach((b) => b.onclick = () => { move(p.rows, +b.dataset.rdown, 1); redraw(); });
+  box.querySelectorAll('[data-rdel]').forEach((b) => b.onclick = () => { if (confirm('Remove this row and its images from the project?')) { p.rows.splice(+b.dataset.rdel, 1); redraw(); } });
+  box.querySelectorAll('[data-cov]').forEach((b) => b.onclick = () => { const [r, i] = at(b.dataset.cov); p.cover = p.rows[r].images[i]; redraw(); });
+  box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { const [r, i] = at(b.dataset.del); p.rows[r].images.splice(i, 1); redraw(); });
+  box.querySelectorAll('[data-upr]').forEach((inp) => inp.onchange = (e) => addImages(e.target.files, (path) => { p.rows[+inp.dataset.upr].images.push(path); redraw(); }));
+  box.querySelector('#uprow').onchange = (e) => {
+    const row = { cols: S.site.layout.project_columns || '1', ratio: 'auto', images: [] };
+    p.rows.push(row);
+    addImages(e.target.files, (path) => { row.images.push(path); redraw(); });
+  };
+  box.querySelector('#regroup').onchange = (e) => {
+    const n = +e.target.value; if (!n) return;
+    const all = p.rows.flatMap((r) => r.images), ratio = (p.rows[0] && p.rows[0].ratio) || 'auto';
+    p.rows = [];
+    for (let i = 0; i < all.length; i += n) p.rows.push({ cols: String(n), ratio, images: all.slice(i, i + n) });
+    redraw();
+  };
   box.querySelector('#delp').onclick = () => {
     if (!confirm('Delete "' + p.title + '"? It disappears from the site when you publish.')) return;
     S.projects.splice(S.sel, 1); S.sel = null; S.page = 'work.html'; renderSide();
@@ -302,14 +353,15 @@ function projectForm(box, p) {
 
 /* generic form for site.json */
 const IMAGE_KEYS = ['portrait', 'photo', 'logo'];
+const SELECTS = { home_columns: ['1', '2', '3'], work_columns: ['1', '2', '3'], project_columns: ['1', '2', '3', '4'] };
 const LONG_KEYS = ['headline', 'intro', 'quote', 'text', 'clients_title', 'cta', 'subline'];
-const LABELS = { home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
+const LABELS = { layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
 const label = (k) => LABELS[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
 const blank = (v) => typeof v === 'string' ? '' : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
 
 function siteForm(box) {
   box.innerHTML = '';
-  const order = ['name', 'role', 'location', 'available', 'email', 'phone', 'socials', 'home', 'testimonial', 'work', 'about', 'contact', 'footer'];
+  const order = ['layout', 'name', 'role', 'location', 'available', 'email', 'phone', 'socials', 'home', 'testimonial', 'work', 'about', 'contact', 'footer'];
   const keys = [...order.filter((k) => k in S.site), ...Object.keys(S.site).filter((k) => !order.includes(k))];
   keys.forEach((k) => box.appendChild(field(S.site, k, 0)));
   box.querySelectorAll('[data-page]').forEach((el) => el.addEventListener('focusin', () => { if (S.page !== el.dataset.page) { S.page = el.dataset.page; renderPageSel(); refresh(); } }));
@@ -323,6 +375,9 @@ function field(obj, k, depth, pageHint) {
   if (typeof v === 'boolean') {
     wrap.innerHTML = `<label class="chk"><input type="checkbox" ${v ? 'checked' : ''}> ${esc(label(k))}</label>`;
     wrap.querySelector('input').onchange = (e) => { obj[k] = e.target.checked; refresh(); };
+  } else if (typeof v === 'string' && SELECTS[k]) {
+    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span><select>${SELECTS[k].map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
+    wrap.querySelector('select').onchange = (e) => { obj[k] = e.target.value; if (k === 'home_columns') S.page = 'index.html'; if (k === 'work_columns') S.page = 'work.html'; renderPageSel(); refresh(); };
   } else if (typeof v === 'string' && IMAGE_KEYS.includes(k)) {
     wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span></label>
       <div style="display:flex;gap:10px;align-items:center;margin:-8px 0 14px">

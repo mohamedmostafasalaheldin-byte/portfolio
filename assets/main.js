@@ -22,6 +22,12 @@ function media(src, color, label) {
     : `<div class="media"><div class="ph" style="--c:${esc(color || '#1F2326')}">${esc(label || 'Image')}</div></div>`;
 }
 
+// layout settings (Site texts → Layout); defaults keep the original look
+const lay = (site) => ({ home_columns: '2', work_columns: '2', project_columns: '1', ...(site.layout || {}) });
+// project images as rows of 1–4 columns; older projects only have a flat gallery
+const rowsOf = (p, site) => (p.rows && p.rows.length ? p.rows : (p.gallery || []).length ? [{ cols: lay(site).project_columns, ratio: 'auto', images: p.gallery }] : [])
+  .filter((r) => (r.images || []).length);
+
 const projectUrl = (p) => `project.html?p=${encodeURIComponent(p.slug || '')}`;
 
 function nav(site, page) {
@@ -57,7 +63,7 @@ function home(site, projects) {
     <p class="sub rv">${esc(site.home?.subline)}</p>
     <div class="meta">${site.available ? '<span><span class="dot"></span>Available for work</span>' : '<span></span>'}<span style="color:var(--muted)">${esc(site.location)}</span></div>
   </section>
-  <section class="wall">${list.map(tile).join('')}</section>
+  <section class="wall c${esc(lay(site).home_columns)}">${list.map(tile).join('')}</section>
   ${t.show ? `<section class="quote wrap rv">
     <div class="ava">${t.photo ? `<img src="${esc(u(t.photo))}" alt="${esc(t.author)}">` : ''}</div>
     <p>“${esc(t.quote)}”</p><small>${esc(t.author)}${t.role ? ', ' + esc(t.role) : ''}</small>
@@ -74,7 +80,7 @@ function work(site, projects) {
   <section class="hero wrap"><h1 class="h1 rv">${esc(site.work?.headline)}</h1><p class="sub rv">${esc(site.work?.subline)}</p></section>
   <section class="wrap">
     ${cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">All</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-    <div class="grid">${projects.map(card).join('')}</div>
+    <div class="grid c${esc(lay(site).work_columns)}">${projects.map(card).join('')}</div>
   </section>`;
 }
 
@@ -134,7 +140,7 @@ function project(site, projects) {
   </section>
   <section class="p-cover wrap rv">${media(p.cover, p.color, p.title)}</section>
   <section class="wrap"><div class="p-text">${block('The challenge', p.challenge)}${block('The idea', p.idea)}${block('The result', p.result)}</div></section>
-  ${(p.gallery || []).length ? `<section class="wrap p-gal">${p.gallery.map((g) => `<img class="rv" src="${esc(u(g))}" alt="${esc(p.title)}" loading="lazy">`).join('')}</section>` : ''}
+  ${rowsOf(p, site).length ? `<section class="wrap p-gal">${rowsOf(p, site).map((r) => `<div class="p-row c${esc(r.cols)}" ${r.ratio && r.ratio !== 'auto' ? `style="--r:${esc(r.ratio)}" data-r` : ''}>${(r.images || []).map((g) => `<img class="rv" src="${esc(u(g))}" alt="${esc(p.title)}" loading="lazy">`).join('')}</div>`).join('')}</section>` : ''}
   ${next && next !== p ? `<a class="p-next wrap" href="${projectUrl(next)}"><small>Next project</small><b>${esc(next.title)} →</b></a>` : ''}`;
 }
 
