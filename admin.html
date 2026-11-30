@@ -99,7 +99,8 @@ async function loadAll() {
     gh('/contents/content/projects.json?ref=' + S.branch, { raw: true })
   ]);
   S.site = JSON.parse(site); S.projects = JSON.parse(projects);
-  S.site.layout = { home_columns: '2', work_columns: '2', project_columns: '1', ...(S.site.layout || {}) };
+  S.site.slider = { show: true, title: 'Social media & typography', mode: 'categories', categories: ['Social media', 'Typography'], images: [], speed: 'normal', ...(S.site.slider || {}) };
+  S.site.layout = { home_columns: '2', work_columns: '2', project_columns: '1', cursor_ring: true, ...(S.site.layout || {}) };
   S.projects.forEach((p) => { if (!p.rows || !p.rows.length) p.rows = (p.gallery || []).length ? [{ cols: S.site.layout.project_columns, ratio: 'auto', images: [...p.gallery] }] : []; syncGallery(p); });
   S.saved = JSON.stringify([S.site, S.projects]);
 }
@@ -355,13 +356,13 @@ function projectForm(box, p) {
 const IMAGE_KEYS = ['portrait', 'photo', 'logo'];
 const SELECTS = { home_columns: ['1', '2', '3'], work_columns: ['1', '2', '3'], project_columns: ['1', '2', '3', '4'] };
 const LONG_KEYS = ['headline', 'intro', 'quote', 'text', 'clients_title', 'cta', 'subline'];
-const LABELS = { layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
+const LABELS = { cursor_ring: 'Show the soft circle around the mouse', layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
 const label = (k) => LABELS[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
 const blank = (v) => typeof v === 'string' ? '' : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
 
 function siteForm(box) {
   box.innerHTML = '';
-  const order = ['layout', 'name', 'role', 'location', 'available', 'email', 'phone', 'socials', 'home', 'testimonial', 'work', 'about', 'contact', 'footer'];
+  const order = ['layout', 'slider', 'name', 'role', 'location', 'available', 'email', 'phone', 'socials', 'home', 'testimonial', 'work', 'about', 'contact', 'footer'];
   const keys = [...order.filter((k) => k in S.site), ...Object.keys(S.site).filter((k) => !order.includes(k))];
   keys.forEach((k) => box.appendChild(field(S.site, k, 0)));
   box.querySelectorAll('[data-page]').forEach((el) => el.addEventListener('focusin', () => { if (S.page !== el.dataset.page) { S.page = el.dataset.page; renderPageSel(); refresh(); } }));
@@ -372,6 +373,7 @@ function field(obj, k, depth, pageHint) {
   const wrap = document.createElement('div');
   const page = pageHint || ({ home: 'index.html', testimonial: 'index.html', work: 'work.html', about: 'about.html', contact: 'contact.html' })[k];
   if (page) wrap.dataset.page = page;
+  if (k === 'slider') return sliderField(v);
   if (typeof v === 'boolean') {
     wrap.innerHTML = `<label class="chk"><input type="checkbox" ${v ? 'checked' : ''}> ${esc(label(k))}</label>`;
     wrap.querySelector('input').onchange = (e) => { obj[k] = e.target.checked; refresh(); };
@@ -415,6 +417,50 @@ function field(obj, k, depth, pageHint) {
     wrap.innerHTML = `<div class="sec">${esc(label(k))}</div>`;
     Object.keys(v).forEach((kk) => wrap.appendChild(field(v, kk, depth + 1, page)));
   }
+  return wrap;
+}
+
+/* home slider controls */
+function sliderField(s) {
+  const wrap = document.createElement('div');
+  wrap.dataset.page = 'index.html';
+  const cats = [...new Set(S.projects.map((p) => p.category).filter(Boolean))];
+  const allImgs = [...new Set(S.projects.flatMap((p) => p.gallery || []))];
+  const draw = () => {
+    const fromCats = S.projects.filter((p) => (s.categories || []).includes(p.category)).flatMap((p) => p.gallery || []).length;
+    wrap.innerHTML = `<div class="sec">Home slider</div>
+      <label class="chk"><input type="checkbox" id="sl-show" ${s.show ? 'checked' : ''}> Show the moving slider under the projects</label>
+      <label class="f"><span>Title above slider (leave empty for none)</span><input type="text" id="sl-title" value="${esc(s.title)}"></label>
+      <label class="f"><span>Speed</span><select id="sl-speed">${['slow', 'normal', 'fast'].map((o) => `<option ${o === s.speed ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+      <label class="f"><span>Images come from</span><select id="sl-mode"><option value="categories" ${s.mode !== 'manual' ? 'selected' : ''}>Projects in chosen categories (automatic)</option><option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>Images I pick myself</option></select></label>
+      ${s.mode !== 'manual' ? `
+        <div class="box">${cats.map((c) => `<label class="chk" style="margin:4px 0"><input type="checkbox" data-cat="${esc(c)}" ${(s.categories || []).includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}
+        <p class="hint" style="margin:8px 0 0">${fromCats} images from these categories. New projects in them appear automatically.</p></div>`
+      : `
+        <p class="hint" style="margin:0 0 8px">Your slider (${(s.images || []).length}) — drag to reorder, ✕ to remove:</p>
+        <div class="gal" id="sl-sel" style="grid-template-columns:repeat(4,1fr)">${(s.images || []).map((g, i) => `<div class="gi" style="aspect-ratio:3/4"><img src="${esc(src(g))}" alt=""><div class="acts"><button data-slrm="${i}">✕</button></div></div>`).join('')}</div>
+        <label class="ghost" style="display:block;text-align:center;cursor:pointer;margin-bottom:12px">+ Upload new images<input type="file" id="sl-up" accept="image/*" multiple hidden></label>
+        <p class="hint" style="margin:0 0 8px">Or tap images from your projects to add them:</p>
+        <div class="gal" style="grid-template-columns:repeat(4,1fr)">${allImgs.map((g) => `<div class="gi ${(s.images || []).includes(g) ? 'cover' : ''}" data-slpick="${esc(g)}" style="aspect-ratio:3/4;cursor:pointer"><img src="${esc(src(g))}" alt=""></div>`).join('')}</div>`}`;
+    const ch = () => refresh();
+    wrap.querySelector('#sl-show').onchange = (e) => { s.show = e.target.checked; ch(); };
+    wrap.querySelector('#sl-title').oninput = (e) => { s.title = e.target.value; ch(); };
+    wrap.querySelector('#sl-speed').onchange = (e) => { s.speed = e.target.value; ch(); };
+    wrap.querySelector('#sl-mode').onchange = (e) => { s.mode = e.target.value; draw(); ch(); };
+    wrap.querySelectorAll('[data-cat]').forEach((cb) => cb.onchange = () => {
+      s.categories = cats.filter((c) => wrap.querySelector(`[data-cat="${CSS.escape(c)}"]`).checked); draw(); ch();
+    });
+    wrap.querySelectorAll('[data-slrm]').forEach((b) => b.onclick = () => { s.images.splice(+b.dataset.slrm, 1); draw(); ch(); });
+    wrap.querySelectorAll('[data-slpick]').forEach((el) => el.onclick = () => {
+      const g = el.dataset.slpick; s.images = s.images || [];
+      const i = s.images.indexOf(g); i >= 0 ? s.images.splice(i, 1) : s.images.push(g); draw(); ch();
+    });
+    const up = wrap.querySelector('#sl-up');
+    if (up) up.onchange = (e) => addImages(e.target.files, (p) => { s.images = s.images || []; s.images.push(p); draw(); ch(); });
+    const sel = wrap.querySelector('#sl-sel');
+    if (sel) sortable(sel, '.gi', s.images, () => { draw(); ch(); });
+  };
+  draw();
   return wrap;
 }
 

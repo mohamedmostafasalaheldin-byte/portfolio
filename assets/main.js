@@ -23,10 +23,38 @@ function media(src, color, label) {
 }
 
 // layout settings (Site texts → Layout); defaults keep the original look
-const lay = (site) => ({ home_columns: '2', work_columns: '2', project_columns: '1', ...(site.layout || {}) });
+const lay = (site) => ({ home_columns: '2', work_columns: '2', project_columns: '1', cursor_ring: true, ...(site.layout || {}) });
 // project images as rows of 1–4 columns; older projects only have a flat gallery
 const rowsOf = (p, site) => (p.rows && p.rows.length ? p.rows : (p.gallery || []).length ? [{ cols: lay(site).project_columns, ratio: 'auto', images: p.gallery }] : [])
   .filter((r) => (r.images || []).length);
+
+// home slider settings (Site texts → Home slider)
+const SLIDER_DEFAULT = { show: true, title: 'Social media & typography', mode: 'categories', categories: ['Social media', 'Typography'], images: [], speed: 'normal' };
+function sliderItems(site, projects) {
+  const s = { ...SLIDER_DEFAULT, ...(site.slider || {}) };
+  if (!s.show) return { s, items: [] };
+  if (s.mode === 'manual') return { s, items: (s.images || []).map((img) => ({ img, href: (projects.find((p) => (p.gallery || []).includes(img)) || {}).slug })) };
+  const cats = s.categories || [];
+  const items = [];
+  projects.filter((p) => cats.includes(p.category)).forEach((p) => {
+    const imgs = rowsOf(p, site).flatMap((r) => r.images || []);
+    (imgs.length ? imgs : p.cover ? [p.cover] : []).forEach((img) => items.push({ img, href: p.slug }));
+  });
+  return { s, items };
+}
+
+function slider(site, projects) {
+  const { s, items } = sliderItems(site, projects);
+  if (!items.length) return '';
+  let loop = [...items];
+  while (loop.length < 10) loop = loop.concat(items);
+  const per = { slow: 6, normal: 4, fast: 2.5 }[s.speed] || 4;
+  const card = (it) => `<a class="sl-item" ${it.href ? `href="project.html?p=${encodeURIComponent(it.href)}"` : ''}><img src="${esc(u(it.img))}" alt="" loading="lazy"></a>`;
+  return `<section class="slider">
+    ${s.title ? `<div class="sl-head"><h2 class="rv">${esc(s.title)}</h2></div>` : ''}
+    <div class="sl-view"><div class="sl-track" style="--dur:${Math.round(loop.length * per)}s">${loop.map(card).join('')}${loop.map(card).join('')}</div></div>
+  </section>`;
+}
 
 const projectUrl = (p) => `project.html?p=${encodeURIComponent(p.slug || '')}`;
 
@@ -64,6 +92,7 @@ function home(site, projects) {
     <div class="meta">${site.available ? '<span><span class="dot"></span>Available for work</span>' : '<span></span>'}<span style="color:var(--muted)">${esc(site.location)}</span></div>
   </section>
   <section class="wall c${esc(lay(site).home_columns)}">${list.map(tile).join('')}</section>
+  ${slider(site, projects)}
   ${t.show ? `<section class="quote wrap rv">
     <div class="ava">${t.photo ? `<img src="${esc(u(t.photo))}" alt="${esc(t.author)}">` : ''}</div>
     <p>“${esc(t.quote)}”</p><small>${esc(t.author)}${t.role ? ', ' + esc(t.role) : ''}</small>
@@ -147,11 +176,13 @@ function project(site, projects) {
 /* ---------- boot ---------- */
 
 const PAGES = { home, work, about, contact, project };
+let SITE = {};
 
 (async function () {
   const page = document.body.dataset.page;
   try {
     const [site, projects] = await Promise.all([load('content/site.json'), load('content/projects.json')]);
+    SITE = site;
     if (page !== 'project') document.title = `${site.name} — ${site.role}`;
     $('#nav').innerHTML = nav(site, page === 'project' ? 'work' : page);
     $('#app').innerHTML = PAGES[page](site, projects);
@@ -166,6 +197,18 @@ const PAGES = { home, work, about, contact, project };
     document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('on', x === b));
     document.querySelectorAll('.card').forEach((c) => { c.style.display = b.dataset.f === '*' || c.dataset.cat === b.dataset.f ? '' : 'none'; });
   }));
+
+  // soft ring that follows the mouse and grows over clickable things
+  if (lay(SITE).cursor_ring !== false && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const ring = document.createElement('div'); ring.className = 'cur'; document.body.appendChild(ring);
+    let x = -100, y = -100, rx = x, ry = y;
+    addEventListener('mousemove', (e) => { x = e.clientX; y = e.clientY; ring.classList.add('on'); }, { passive: true });
+    document.addEventListener('mouseleave', () => ring.classList.remove('on'));
+    document.addEventListener('mouseover', (e) => ring.classList.toggle('big', !!e.target.closest('a,button,.tile,.sl-item,.card,label')));
+    document.addEventListener('mousedown', () => ring.classList.add('press'));
+    document.addEventListener('mouseup', () => ring.classList.remove('press'));
+    (function loop() { rx += (x - rx) * 0.22; ry += (y - ry) * 0.22; ring.style.transform = `translate(${rx}px, ${ry}px)`; requestAnimationFrame(loop); })();
+  }
 
   // reveal on scroll
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
