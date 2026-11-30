@@ -17,7 +17,15 @@ a{color:inherit;text-decoration:none}
 .top{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #2A2E30}
 .top b{flex:1;font-size:15px}
 .tabs{display:flex;gap:4px;padding:10px 16px;border-bottom:1px solid #2A2E30}
-.tab{background:none;border:1px solid transparent;border-radius:999px;padding:7px 14px;color:#9BA1A4}
+.tab{background:none;border:1px solid transparent;border-radius:999px;padding:7px 11px;color:#9BA1A4;font-size:13px}
+.tabs{flex-wrap:wrap}
+details.grp{border:1px solid #2A2E30;border-radius:10px;margin:0 0 12px;background:#15181A}
+details.grp>summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:'+';color:#9BA1A4}
+details.grp[open]>summary::after{content:'–'}
+details.grp>.in{padding:0 14px 6px}
+details.grp>summary small{color:#6E7477;font-weight:400;margin-left:8px}
 .tab.on{border-color:#3A3F42;color:#fff}
 .scroll{flex:1;overflow:auto;padding:16px}
 .pub{background:#FF4A2E;color:#0C0E0F;border:0;border-radius:999px;padding:9px 16px;font-weight:600}
@@ -163,9 +171,17 @@ function refresh() {
     if (!f) return;
     const y = (() => { try { return f.contentWindow.scrollY; } catch (e) { return 0; } })();
     const want = S.page;
-    if (f.dataset.page !== want) { f.dataset.page = want; f.src = want; return; }
+    if (f.dataset.page !== want) {
+      f.dataset.page = want; f.src = want;
+      f.onload = () => { try { const t = S.scrollTo && f.contentWindow.document.querySelector(S.scrollTo); if (t) { setTimeout(() => t.scrollIntoView({ block: 'center' }), 300); S.scrollTo = null; } } catch (e) {} f.onload = null; };
+      return;
+    }
     f.contentWindow.location.reload();
-    f.onload = () => { try { f.contentWindow.document.querySelectorAll('.rv').forEach((e) => e.classList.add('in')); f.contentWindow.scrollTo(0, y); } catch (e) {} f.onload = null; };
+    f.onload = () => { try {
+      const d = f.contentWindow.document; d.querySelectorAll('.rv').forEach((e) => e.classList.add('in'));
+      const t = S.scrollTo && d.querySelector(S.scrollTo);
+      if (t) { setTimeout(() => t.scrollIntoView({ block: 'center' }), 150); S.scrollTo = null; } else f.contentWindow.scrollTo(0, y);
+    } catch (e) {} f.onload = null; };
   }, 350);
   const sb = document.getElementById('pubbtn');
   if (sb) sb.disabled = !dirty() || S.busy;
@@ -195,7 +211,7 @@ function renderApp() {
   root.innerHTML = `<div class="app">
     <aside class="side">
       <div class="top"><b>${esc(S.site.name)} — editor</b><a class="ghost" href="index.html" target="_blank">View site ↗</a><button id="pubbtn" class="pub">Publish</button></div>
-      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="site">Site texts</button></div>
+      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="home">Home</button><button class="tab" data-t="slider">Slider</button><button class="tab" data-t="about">About</button><button class="tab" data-t="contact">Contact</button><button class="tab" data-t="settings">Settings</button></div>
       <div class="scroll" id="side"></div>
       <div class="status" id="status">Changes show in the preview right away. Press Publish when you're happy.</div>
     </aside>
@@ -208,7 +224,12 @@ function renderApp() {
       <div class="frame-wrap" id="fw"><iframe id="pf" data-page="" title="Preview"></iframe></div>
     </section></div>`;
   document.getElementById('pubbtn').onclick = publish;
-  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { S.tab = b.dataset.t; S.sel = null; renderSide(); });
+  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
+    S.tab = b.dataset.t; S.sel = null;
+    S.page = { projects: 'work.html', home: 'index.html', slider: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' }[S.tab];
+    S.scrollTo = S.tab === 'slider' ? '.slider' : null;
+    renderSide();
+  });
   document.getElementById('devbtn').onclick = (e) => { S.mobile = !S.mobile; document.getElementById('fw').classList.toggle('mob', S.mobile); e.target.textContent = S.mobile ? 'Desktop view' : 'Mobile view'; };
   document.getElementById('pagesel').onchange = (e) => { S.page = e.target.value; refresh(); };
   renderSide();
@@ -226,7 +247,8 @@ function renderSide() {
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tab));
   const box = document.getElementById('side');
   if (S.tab === 'projects') S.sel === null ? projectList(box) : projectForm(box, S.projects[S.sel]);
-  else siteForm(box);
+  else groupForm(box, S.tab);
+  box.querySelectorAll('details.grp[data-page]').forEach((el) => el.addEventListener('focusin', () => { if (S.page !== el.dataset.page) { S.page = el.dataset.page; renderPageSel(); refresh(); } }));
   renderPageSel(); refresh();
 }
 
@@ -238,7 +260,8 @@ function projectList(box) {
       <div class="t"><b>${esc(p.title || 'Untitled')}</b><small>${esc(p.category)}${p.featured === false ? ' · hidden on home' : ''}</small></div>
       <button class="mini" data-up="${i}" title="Move up">↑</button><button class="mini" data-down="${i}" title="Move down">↓</button>
       <button class="mini" data-edit="${i}">Edit</button></div>`).join('')}</div>
-    <button class="ghost" id="addp" style="margin-top:12px;width:100%">+ New project</button>`;
+    <button class="ghost" id="addp" style="margin-top:12px;width:100%">+ New project</button><div id="workgrp" style="margin-top:20px"></div>`;
+  if (S.site.work) { const w = document.createElement('div'); Object.keys(S.site.work).forEach((k) => w.appendChild(field(S.site.work, k, 2, 'work.html'))); box.querySelector('#workgrp').appendChild(group('Work page text', false, [w], 'work.html')); }
   sortable(box.querySelector('.plist'), '.pitem', S.projects, renderSide);
   box.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.up, -1); renderSide(); });
   box.querySelectorAll('[data-down]').forEach((b) => b.onclick = () => { move(S.projects, +b.dataset.down, 1); renderSide(); });
@@ -360,12 +383,49 @@ const LABELS = { cursor_ring: 'Show the soft circle around the mouse', layout: '
 const label = (k) => LABELS[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
 const blank = (v) => typeof v === 'string' ? '' : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
 
-function siteForm(box) {
+const GROUPS = {
+  home: [['home', 'Headline'], ['testimonial', 'Client testimonial']],
+  about: [['about', null]],
+  contact: [['contact', 'Headline'], ['__contactinfo', 'Email, phone and social links']],
+  settings: [['__general', 'Your name and title'], ['layout', 'Layout'], ['footer', 'Footer']]
+};
+const GROUP_PAGE = { home: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' };
+function group(title, open, children, page) {
+  const d = document.createElement('details'); d.className = 'grp'; d.open = open; if (page) d.dataset.page = page;
+  d.innerHTML = `<summary>${esc(title)}</summary><div class="in"></div>`;
+  children.forEach((c) => d.querySelector('.in').appendChild(c));
+  return d;
+}
+function groupForm(box, tab) {
   box.innerHTML = '';
-  const order = ['layout', 'slider', 'name', 'role', 'location', 'available', 'email', 'phone', 'socials', 'home', 'testimonial', 'work', 'about', 'contact', 'footer'];
-  const keys = [...order.filter((k) => k in S.site), ...Object.keys(S.site).filter((k) => !order.includes(k))];
-  keys.forEach((k) => box.appendChild(field(S.site, k, 0)));
-  box.querySelectorAll('[data-page]').forEach((el) => el.addEventListener('focusin', () => { if (S.page !== el.dataset.page) { S.page = el.dataset.page; renderPageSel(); refresh(); } }));
+  if (tab === 'slider') {
+    box.innerHTML = '<p class="hint" style="margin:0 0 12px">The moving strip of 3:4 images under the projects on the home page.</p>';
+    const el = sliderField(S.site.slider); const sec = el.querySelector(':scope > .sec'); if (sec) sec.remove();
+    el.dataset.page = 'index.html'; box.appendChild(el); return;
+  }
+  const page = GROUP_PAGE[tab];
+  const pick = (keys) => keys.filter((k) => k in S.site).map((k) => field(S.site, k, 1, page));
+  GROUPS[tab].forEach(([key, title], i) => {
+    if (key === '__general') return box.appendChild(group(title, true, pick(['name', 'role', 'location', 'available']), page));
+    if (key === '__contactinfo') return box.appendChild(group(title, true, pick(['email', 'phone', 'socials']), page));
+    const v = S.site[key];
+    if (v === undefined) return;
+    if (key === 'about') {
+      // About is long: one collapsible group per part
+      const parts = [['Headline and photo', ['headline', 'portrait', 'intro']], ['Numbered paragraphs', ['points']], ['Experience and skills', ['experience_title', 'experience', 'skills']], ['Clients', ['clients_title', 'clients']]];
+      const known = parts.flatMap((p) => p[1]);
+      const rest = Object.keys(v).filter((k) => !known.includes(k));
+      parts.forEach(([t, ks], j) => box.appendChild(group(t, j === 0, ks.filter((k) => k in v).map((k) => field(v, k, 2, page)), page)));
+      if (rest.length) box.appendChild(group('More', false, rest.map((k) => field(v, k, 2, page)), page));
+      return;
+    }
+    const el = key === 'slider' ? sliderField(v) : (v && typeof v === 'object' && !Array.isArray(v))
+      ? (() => { const w = document.createElement('div'); Object.keys(v).forEach((k) => w.appendChild(field(v, k, 2, page))); return w; })()
+      : field(S.site, key, 1, page);
+    const sec = el.querySelector(':scope > .sec'); if (sec) sec.remove();
+    box.appendChild(group(title, i === 0, [el], page));
+  });
+  if (tab === 'settings') box.insertAdjacentHTML('beforeend', '<p class="hint" style="margin-top:8px">Work page heading is under Projects → Work page text.</p>');
 }
 
 function field(obj, k, depth, pageHint) {
@@ -401,13 +461,16 @@ function field(obj, k, depth, pageHint) {
     const draw = () => {
       items.innerHTML = '';
       v.forEach((it, i) => {
-        const b = document.createElement('div'); b.className = 'box';
-        b.innerHTML = `<div style="display:flex;justify-content:flex-end;gap:2px;margin:-4px -4px 6px 0"><button class="mini">↑</button><button class="mini">↓</button><button class="mini danger">✕</button></div>`;
-        const [up, dn, del] = b.querySelectorAll('button');
+        const b = document.createElement('details'); b.className = 'grp'; b.open = v.length <= 3;
+        const first = it.company || it.name || it.label || it.text || Object.values(it).find((x) => typeof x === 'string' && x.trim()) || 'Item ' + (i + 1);
+        b.innerHTML = `<summary>${esc(String(first).slice(0, 38))}</summary><div class="in"></div>`;
+        const inner = b.querySelector('.in');
+        inner.insertAdjacentHTML('beforeend', `<div style="display:flex;justify-content:flex-end;gap:2px;margin:0 -4px 6px 0"><button class="mini">↑ Up</button><button class="mini">↓ Down</button><button class="mini danger">✕ Remove</button></div>`);
+        const [up, dn, del] = inner.querySelectorAll('button');
         up.onclick = () => { move(v, i, -1); draw(); refresh(); };
         dn.onclick = () => { move(v, i, 1); draw(); refresh(); };
         del.onclick = () => { v.splice(i, 1); draw(); refresh(); };
-        Object.keys(it).forEach((kk) => b.appendChild(field(it, kk, depth + 1, page)));
+        Object.keys(it).forEach((kk) => inner.appendChild(field(it, kk, depth + 1, page)));
         items.appendChild(b);
       });
     };
