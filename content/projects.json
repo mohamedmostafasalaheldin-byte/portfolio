@@ -1,30 +1,5 @@
 [
   {
-    "title": "Floortec",
-    "slug": "floortec",
-    "category": "Brand identity",
-    "tags": [
-      "Rebranding",
-      "Logo design"
-    ],
-    "year": "2023",
-    "client": "Floortec",
-    "featured": true,
-    "color": "#1F4FA3",
-    "cover": "/images/floortec-1.jpg",
-    "summary": "A rebrand for a post-tension and concrete flooring company — marking its growth, values and vision for the future.",
-    "challenge": "Floortec had grown into a leader in post-tension (P.T) and concrete flooring solutions, and needed an identity that spoke to both business owners and engineering professionals.",
-    "idea": "An abstract, typographic logo inspired by the strength and structure of flooring blocks. Clean geometric lines express precision, stability and technical excellence.",
-    "result": "A modern identity in True Blue for trust and confidence, with Silver Sand for durability and a link to industrial materials — positioning Floortec as a forward-thinking leader in its industry.",
-    "gallery": [
-      "/images/floortec-1.jpg",
-      "/images/floortec-2.jpg",
-      "/images/floortec-3.jpg",
-      "/images/floortec-4.jpg",
-      "/images/floortec-5.jpg"
-    ]
-  },
-  {
     "title": "Taktaboth",
     "slug": "taktaboth",
     "category": "Brand identity",
@@ -68,6 +43,31 @@
       "/images/prd-real-estate-1.jpg",
       "/images/prd-real-estate-2.jpg",
       "/images/prd-real-estate-3.jpg"
+    ]
+  },
+  {
+    "title": "Floortec",
+    "slug": "floortec",
+    "category": "Brand identity",
+    "tags": [
+      "Rebranding",
+      "Logo design"
+    ],
+    "year": "2023",
+    "client": "Floortec",
+    "featured": true,
+    "color": "#1F4FA3",
+    "cover": "/images/floortec-1.jpg",
+    "summary": "A rebrand for a post-tension and concrete flooring company — marking its growth, values and vision for the future.",
+    "challenge": "Floortec had grown into a leader in post-tension (P.T) and concrete flooring solutions, and needed an identity that spoke to both business owners and engineering professionals.",
+    "idea": "An abstract, typographic logo inspired by the strength and structure of flooring blocks. Clean geometric lines express precision, stability and technical excellence.",
+    "result": "A modern identity in True Blue for trust and confidence, with Silver Sand for durability and a link to industrial materials — positioning Floortec as a forward-thinking leader in its industry.",
+    "gallery": [
+      "/images/floortec-1.jpg",
+      "/images/floortec-2.jpg",
+      "/images/floortec-3.jpg",
+      "/images/floortec-4.jpg",
+      "/images/floortec-5.jpg"
     ]
   },
   {
@@ -135,57 +135,6 @@
     "gallery": [
       "/images/ateeq-1.jpg",
       "/images/ateeq-2.jpg"
-    ]
-  },
-  {
-    "title": "Typography & Lettering",
-    "slug": "typography",
-    "category": "Typography",
-    "tags": [
-      "Lettering",
-      "Calligraphy"
-    ],
-    "year": "",
-    "client": "",
-    "featured": true,
-    "color": "#E8DCC4",
-    "cover": "/images/typography-cover.jpg",
-    "summary": "A selection of artistic lettering and contemporary calligraphy pieces.",
-    "challenge": "",
-    "idea": "",
-    "result": "",
-    "gallery": [
-      "/images/typography-1.jpg",
-      "/images/typography-2.jpg",
-      "/images/typography-3.jpg"
-    ]
-  },
-  {
-    "title": "Social Media",
-    "slug": "social-media",
-    "category": "Social media",
-    "tags": [
-      "Social media",
-      "Campaigns"
-    ],
-    "year": "",
-    "client": "",
-    "featured": true,
-    "color": "#2E4A3F",
-    "cover": "/images/social-media-cover.jpg",
-    "summary": "Social media designs and campaigns for brands across Egypt and the Gulf.",
-    "challenge": "",
-    "idea": "",
-    "result": "",
-    "gallery": [
-      "/images/social-media-1.jpg",
-      "/images/social-media-2.jpg",
-      "/images/social-media-3.jpg",
-      "/images/social-media-4.jpg",
-      "/images/social-media-5.jpg",
-      "/images/social-media-6.jpg",
-      "/images/social-media-7.jpg",
-      "/images/social-media-8.jpg"
     ]
   },
   {
