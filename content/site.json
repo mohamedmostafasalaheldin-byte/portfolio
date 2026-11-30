@@ -134,6 +134,18 @@
   "layout": {
     "home_columns": "2",
     "work_columns": "2",
-    "project_columns": "1"
+    "project_columns": "1",
+    "cursor_ring": true
+  },
+  "slider": {
+    "show": true,
+    "title": "",
+    "mode": "categories",
+    "categories": [
+      "Social media",
+      "Typography"
+    ],
+    "images": [],
+    "speed": "normal"
   }
 }
