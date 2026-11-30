@@ -130,5 +130,10 @@
       "Campaign KV",
       "Get in touch"
     ]
+  },
+  "layout": {
+    "home_columns": "2",
+    "work_columns": "2",
+    "project_columns": "1"
   }
 }

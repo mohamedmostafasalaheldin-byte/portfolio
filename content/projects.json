@@ -13,7 +13,8 @@
     "challenge": "",
     "idea": "",
     "result": "",
-    "gallery": []
+    "gallery": [],
+    "rows": []
   },
   {
     "title": "Hibrayar-2026",
@@ -31,24 +32,79 @@
     "result": "",
     "gallery": [
       "/images/day04-01-mx33ur05.jpg",
-      "/images/day04-02-mx33ur0s.jpg",
       "/images/day04-03-mx33ur0u.jpg",
-      "/images/day05-03-mx33v4gw.jpg",
+      "/images/day04-02-mx33ur0s.jpg",
       "/images/day05-01-mx33v4h4.jpg",
+      "/images/day05-03-mx33v4gw.jpg",
       "/images/day05-02-mx33v4ho.jpg",
-      "/images/day06-03-mx33v8u2.jpg",
       "/images/day06-01-mx33v8u8.jpg",
+      "/images/day06-03-mx33v8u2.jpg",
       "/images/day06-02-mx33v8ul.jpg",
+      "/images/day07-02-mx33vcyv.jpg",
       "/images/day07-03-mx33vcyb.jpg",
       "/images/day07-01-mx33vcyh.jpg",
-      "/images/day07-02-mx33vcyv.jpg",
+      "/images/day11-02-mx33voyp.jpg",
       "/images/day11-03-mx33voxz.jpg",
       "/images/day11-01-mx33voy6.jpg",
-      "/images/day11-02-mx33voyp.jpg",
-      "/images/caro-08-mx33w6tn.jpg",
-      "/images/caro-09-mx33w6tv.jpg",
       "/images/caro-07-mx33w6ub.jpg",
-      "/images/caro-10-mx33w6um.jpg"
+      "/images/caro-08-mx33w6tn.jpg",
+      "/images/caro-09-mx33w6tv.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "3",
+        "ratio": "auto",
+        "images": [
+          "/images/day04-01-mx33ur05.jpg",
+          "/images/day04-03-mx33ur0u.jpg",
+          "/images/day04-02-mx33ur0s.jpg"
+        ]
+      },
+      {
+        "cols": "3",
+        "ratio": "auto",
+        "images": [
+          "/images/day05-01-mx33v4h4.jpg",
+          "/images/day05-03-mx33v4gw.jpg",
+          "/images/day05-02-mx33v4ho.jpg"
+        ]
+      },
+      {
+        "cols": "3",
+        "ratio": "auto",
+        "images": [
+          "/images/day06-01-mx33v8u8.jpg",
+          "/images/day06-03-mx33v8u2.jpg",
+          "/images/day06-02-mx33v8ul.jpg"
+        ]
+      },
+      {
+        "cols": "3",
+        "ratio": "auto",
+        "images": [
+          "/images/day07-02-mx33vcyv.jpg",
+          "/images/day07-03-mx33vcyb.jpg",
+          "/images/day07-01-mx33vcyh.jpg"
+        ]
+      },
+      {
+        "cols": "3",
+        "ratio": "auto",
+        "images": [
+          "/images/day11-02-mx33voyp.jpg",
+          "/images/day11-03-mx33voxz.jpg",
+          "/images/day11-01-mx33voy6.jpg"
+        ]
+      },
+      {
+        "cols": "3",
+        "ratio": "auto",
+        "images": [
+          "/images/caro-07-mx33w6ub.jpg",
+          "/images/caro-08-mx33w6tn.jpg",
+          "/images/caro-09-mx33w6tv.jpg"
+        ]
+      }
     ]
   },
   {
@@ -69,6 +125,17 @@
       "/images/pre-2-page-1-image-0001-mx33p8nw.jpg",
       "/images/pre-2-page-3-image-0001-mx33p8oc.jpg",
       "/images/pre-2-page-2-image-0001-mx33p8oo.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/pre-2-page-1-image-0001-mx33p8nw.jpg",
+          "/images/pre-2-page-3-image-0001-mx33p8oc.jpg",
+          "/images/pre-2-page-2-image-0001-mx33p8oo.jpg"
+        ]
+      }
     ]
   },
   {
@@ -92,6 +159,17 @@
       "/images/taktaboth-1.jpg",
       "/images/taktaboth-2.jpg",
       "/images/taktaboth-3.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/taktaboth-1.jpg",
+          "/images/taktaboth-2.jpg",
+          "/images/taktaboth-3.jpg"
+        ]
+      }
     ]
   },
   {
@@ -115,6 +193,17 @@
       "/images/prd-real-estate-1.jpg",
       "/images/prd-real-estate-2.jpg",
       "/images/prd-real-estate-3.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/prd-real-estate-1.jpg",
+          "/images/prd-real-estate-2.jpg",
+          "/images/prd-real-estate-3.jpg"
+        ]
+      }
     ]
   },
   {
@@ -140,6 +229,19 @@
       "/images/floortec-3.jpg",
       "/images/floortec-4.jpg",
       "/images/floortec-5.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/floortec-1.jpg",
+          "/images/floortec-2.jpg",
+          "/images/floortec-3.jpg",
+          "/images/floortec-4.jpg",
+          "/images/floortec-5.jpg"
+        ]
+      }
     ]
   },
   {
@@ -162,6 +264,16 @@
     "gallery": [
       "/images/intour-egypt-1.jpg",
       "/images/intour-egypt-2.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/intour-egypt-1.jpg",
+          "/images/intour-egypt-2.jpg"
+        ]
+      }
     ]
   },
   {
@@ -185,6 +297,17 @@
       "/images/clover-coffee-1.jpg",
       "/images/clover-coffee-2.jpg",
       "/images/clover-coffee-3.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/clover-coffee-1.jpg",
+          "/images/clover-coffee-2.jpg",
+          "/images/clover-coffee-3.jpg"
+        ]
+      }
     ]
   },
   {
@@ -207,6 +330,16 @@
     "gallery": [
       "/images/ateeq-1.jpg",
       "/images/ateeq-2.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/ateeq-1.jpg",
+          "/images/ateeq-2.jpg"
+        ]
+      }
     ]
   },
   {
@@ -232,6 +365,19 @@
       "/images/campaign-kv-3.jpg",
       "/images/campaign-kv-4.jpg",
       "/images/campaign-kv-5.jpg"
+    ],
+    "rows": [
+      {
+        "cols": "1",
+        "ratio": "auto",
+        "images": [
+          "/images/campaign-kv-1.jpg",
+          "/images/campaign-kv-2.jpg",
+          "/images/campaign-kv-3.jpg",
+          "/images/campaign-kv-4.jpg",
+          "/images/campaign-kv-5.jpg"
+        ]
+      }
     ]
   }
 ]
