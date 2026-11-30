@@ -81,32 +81,49 @@ iframe{border:0;background:#0C0E0F;border-radius:8px;width:100%;height:100%}
    Edits content/site.json and content/projects.json with a live preview,
    then publishes everything to GitHub in one commit. */
 
-const CFG_KEY = 'pf-editor-cfg';
 const S = { cfg: null, site: null, projects: null, saved: '', blobs: {}, files: {}, tab: 'projects', sel: null, page: 'index.html', mobile: false, busy: false };
 const root = document.getElementById('root');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slugify = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9؀-ۿ]+/g, '-').replace(/^-|-$/g, '') || 'project-' + Date.now();
 const dirty = () => JSON.stringify([S.site, S.projects]) !== S.saved || Object.keys(S.files).length > 0;
 
-/* ---------- GitHub ---------- */
-async function gh(path, opts = {}) {
-  const r = await fetch('https://api.github.com/repos/' + S.cfg.repo + path, {
-    ...opts,
-    headers: { Authorization: 'Bearer ' + S.cfg.token, Accept: opts.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) }
-  });
-  if (!r.ok) throw new Error('GitHub ' + r.status + ': ' + (await r.text()).slice(0, 160));
-  return opts.raw ? r.text() : r.json();
+/* ---------- private API (worker.js) ---------- */
+const TOKEN_KEY = 'pf-editor-token';
+async function api(path, opts = {}) {
+  const r = await fetch('/api' + path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (S.token || '') } });
+  const data = await r.json().catch(() => ({ error: 'The editor server is not set up yet (see the setup steps).' }));
+  if (r.status === 401 && path !== '/login') { localStorage.removeItem(TOKEN_KEY); S.token = null; renderLogin(data.error); throw new Error(data.error); }
+  if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
+  return data;
 }
-const b64 = (str) => { const bytes = new TextEncoder().encode(str); let bin = ''; bytes.forEach((b) => bin += String.fromCharCode(b)); return btoa(bin); };
 
 async function loadAll() {
-  const repo = await gh('');
-  S.branch = repo.default_branch;
-  const [site, projects] = await Promise.all([
-    gh('/contents/content/site.json?ref=' + S.branch, { raw: true }),
-    gh('/contents/content/projects.json?ref=' + S.branch, { raw: true })
-  ]);
-  S.site = JSON.parse(site); S.projects = JSON.parse(projects);
+  const d = await api('/content');
+  S.site = d.site; S.projects = d.projects;
+  normalise();
+  S.saved = JSON.stringify([S.site, S.projects]);
+}
+
+async function publish() {
+  if (S.busy) return;
+  S.busy = true; status('Publishing…'); renderSide();
+  try {
+    await api('/publish', { method: 'POST', body: JSON.stringify({ site: S.site, projects: S.projects, files: S.files }) });
+    S.files = {}; S.saved = JSON.stringify([S.site, S.projects]);
+    status('Published ✓ — live on your site in about 1–3 minutes.');
+  } catch (e) { status('Could not publish: ' + e.message, true); }
+  S.busy = false; renderSide();
+}
+
+const DEF = {
+  header: { logo: '', logo_height: '32', logo_text: '', show_icon: true, nav_home: 'Home', nav_work: 'Work', nav_about: 'About', nav_contact: 'Contact', show_button: false, button_text: "Let's talk" },
+  theme: { bg: '#0C0E0F', surface: '#151819', text: '#FFFFFF', headings: '#FFFFFF', muted: '#C4C9CC', accent: '#FF4A2E', line: '#2A2E30', display_font: 'Syne', body_font: 'Inter', heading_size: 'normal' },
+  labels: { available: 'Available for work', get_in_touch: 'Get in touch', all: 'All', all_work: '← All work', next_project: 'Next project', client: 'Client', category: 'Category', services: 'Services', year: 'Year', challenge: 'The challenge', idea: 'The idea', result: 'The result', contact_info: 'Contact info', location: 'Location', social: 'Social', experience: 'Experience' }
+};
+function normalise() {
+  S.site.header = { ...DEF.header, ...(S.site.header || {}) };
+  S.site.theme = { ...DEF.theme, ...(S.site.theme || {}) };
+  S.site.labels = { ...DEF.labels, ...(S.site.labels || {}) };
   S.site.slider = { show: true, title: 'Social media & typography', mode: 'categories', categories: ['Social media', 'Typography'], images: [], speed: 'normal', ...(S.site.slider || {}) };
   S.site.layout = { home_columns: '2', work_columns: '2', project_columns: '1', cursor_ring: true, ...(S.site.layout || {}) };
   { const defs = ['Brand identity', 'Logo design', 'Typography', 'Social media', 'Campaign KV', 'Packaging'];
@@ -115,31 +132,6 @@ async function loadAll() {
   S.site.work = { headline: '', subline: '', columns: S.site.layout.work_columns || '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, ...(S.site.work || {}) };
   delete S.site.layout.work_columns;
   S.projects.forEach((p) => { if (!p.rows || !p.rows.length) p.rows = (p.gallery || []).length ? [{ cols: S.site.layout.project_columns, ratio: 'auto', images: [...p.gallery] }] : []; syncGallery(p); });
-  S.saved = JSON.stringify([S.site, S.projects]);
-}
-
-async function publish() {
-  if (S.busy) return;
-  S.busy = true; status('Publishing…'); renderSide();
-  try {
-    const ref = await gh('/git/ref/heads/' + S.branch);
-    const base = await gh('/git/commits/' + ref.object.sha);
-    const tree = [];
-    for (const [path, data] of Object.entries(S.files)) {
-      const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: data, encoding: 'base64' }) });
-      tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
-    }
-    for (const [path, obj] of [['content/site.json', S.site], ['content/projects.json', S.projects]]) {
-      const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64(JSON.stringify(obj, null, 2) + '\n'), encoding: 'base64' }) });
-      tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
-    }
-    const t = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
-    const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Update portfolio content', tree: t.sha, parents: [ref.object.sha] }) });
-    await gh('/git/refs/heads/' + S.branch, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
-    S.files = {}; S.saved = JSON.stringify([S.site, S.projects]);
-    status('Published ✓ — live on your site in about 1–3 minutes.');
-  } catch (e) { status('Could not publish: ' + e.message, true); }
-  S.busy = false; renderSide();
 }
 
 /* ---------- images: resize in the browser, keep until publish ---------- */
@@ -215,8 +207,8 @@ const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) ret
 function renderApp() {
   root.innerHTML = `<div class="app">
     <aside class="side">
-      <div class="top"><b>${esc(S.site.name)} — editor</b><a class="ghost" href="index.html" target="_blank">View site ↗</a><button id="pubbtn" class="pub">Publish</button></div>
-      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="home">Home</button><button class="tab" data-t="slider">Slider</button><button class="tab" data-t="work">Work</button><button class="tab" data-t="about">About</button><button class="tab" data-t="contact">Contact</button><button class="tab" data-t="settings">Settings</button></div>
+      <div class="top"><b>Editor</b><a class="ghost" href="index.html" target="_blank">View site ↗</a><button class="ghost" id="signout" title="Sign out">⎋</button><button id="pubbtn" class="pub">Publish</button></div>
+      <div class="tabs"><button class="tab" data-t="projects">Projects</button><button class="tab" data-t="home">Home</button><button class="tab" data-t="slider">Slider</button><button class="tab" data-t="work">Work</button><button class="tab" data-t="about">About</button><button class="tab" data-t="contact">Contact</button><button class="tab" data-t="header">Header</button><button class="tab" data-t="style">Style</button><button class="tab" data-t="settings">Settings</button></div>
       <div class="scroll" id="side"></div>
       <div class="status" id="status">Changes show in the preview right away. Press Publish when you're happy.</div>
     </aside>
@@ -229,9 +221,10 @@ function renderApp() {
       <div class="frame-wrap" id="fw"><iframe id="pf" data-page="" title="Preview"></iframe></div>
     </section></div>`;
   document.getElementById('pubbtn').onclick = publish;
+  document.getElementById('signout').onclick = () => { if (dirty() && !confirm('You have unpublished changes. Sign out anyway?')) return; localStorage.removeItem(TOKEN_KEY); S.token = null; renderLogin(); };
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
     S.tab = b.dataset.t; S.sel = null;
-    S.page = { projects: 'work.html', home: 'index.html', slider: 'index.html', work: 'work.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' }[S.tab];
+    S.page = { projects: 'work.html', home: 'index.html', slider: 'index.html', work: 'work.html', about: 'about.html', contact: 'contact.html', header: 'index.html', style: 'index.html', settings: 'index.html' }[S.tab];
     S.scrollTo = S.tab === 'slider' ? '.slider' : null;
     renderSide();
   });
@@ -385,9 +378,12 @@ function projectForm(box, p) {
 
 /* generic form for site.json */
 const IMAGE_KEYS = ['portrait', 'photo', 'logo'];
-const SELECTS = { columns: ['1', '2', '3'], card_ratio: ['16/9', '4/3', '1/1', '4/5', '3/4'], card_style: ['card', 'plain'], home_columns: ['1', '2', '3'], work_columns: ['1', '2', '3'], project_columns: ['1', '2', '3', '4'] };
+const DISPLAY_FONTS = ['Syne', 'Space Grotesk', 'Unbounded', 'Bricolage Grotesque', 'Clash Grotesk', 'Archivo', 'Archivo Black', 'Sora', 'Outfit', 'Manrope', 'Inter', 'DM Sans', 'Instrument Serif', 'DM Serif Display', 'Playfair Display', 'Fraunces', 'Anton', 'Bebas Neue', 'Oswald', 'Cairo', 'Tajawal', 'Almarai', 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Kufi Arabic', 'Reem Kufi', 'Lalezar', 'Aref Ruqaa'].filter((f) => f !== 'Clash Grotesk');
+const BODY_FONTS = ['Inter', 'DM Sans', 'Manrope', 'Work Sans', 'IBM Plex Sans', 'Sora', 'Outfit', 'Plus Jakarta Sans', 'Space Grotesk', 'Cairo', 'Tajawal', 'Almarai', 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Sans Arabic'];
+const COLOR_KEYS = ['bg', 'surface', 'text', 'headings', 'muted', 'accent', 'line'];
+const SELECTS = { display_font: DISPLAY_FONTS, body_font: BODY_FONTS, heading_size: ['small', 'normal', 'large'], logo_height: ['20', '24', '28', '32', '40', '48', '56', '64'], columns: ['1', '2', '3'], card_ratio: ['16/9', '4/3', '1/1', '4/5', '3/4'], card_style: ['card', 'plain'], home_columns: ['1', '2', '3'], work_columns: ['1', '2', '3'], project_columns: ['1', '2', '3', '4'] };
 const LONG_KEYS = ['headline', 'intro', 'quote', 'text', 'clients_title', 'cta', 'subline'];
-const LABELS = { columns: 'Projects per row', card_ratio: 'Card image shape (16/9 fits your covers)', card_style: 'Card style (card = framed box, plain = image only)', show_filters: 'Show category filter buttons', show_tags: 'Show tags under project names', cursor_ring: 'Show the soft circle around the mouse', layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
+const LABELS = { bg: 'Page background', surface: 'Boxes and footer background', text: 'Text', headings: 'Headings', muted: 'Secondary text', accent: 'Accent (buttons, links, highlights)', line: 'Lines and borders', display_font: 'Headings font', body_font: 'Text font', heading_size: 'Heading size', logo: 'Logo image', logo_height: 'Logo height (px)', logo_text: 'Name next to the icon (empty = your name)', show_icon: 'Show the round icon', nav_home: 'Home link', nav_work: 'Work link', nav_about: 'About link', nav_contact: 'Contact link', show_button: 'Show a button at the end of the menu', button_text: 'Button text', get_in_touch: 'Footer button', all: 'Filter: all', all_work: 'Project page: back link', next_project: 'Project page: next', contact_info: 'Contact: box 1', location: 'Contact: box 2', social: 'Contact: box 3', columns: 'Projects per row', card_ratio: 'Card image shape (16/9 fits your covers)', card_style: 'Card style (card = framed box, plain = image only)', show_filters: 'Show category filter buttons', show_tags: 'Show tags under project names', cursor_ring: 'Show the soft circle around the mouse', layout: 'Layout (whole site)', home_columns: 'Projects per row — home page', work_columns: 'Projects per row — work page', project_columns: 'Default images per row — new rows in projects', home: 'Home page', work: 'Work page', about: 'About page', contact: 'Contact page', footer: 'Footer', testimonial: 'Client testimonial', socials: 'Social links', points: 'Numbered paragraphs', experience: 'Experience', skills: 'Skills (one per line)', clients: 'Clients', marquee: 'Moving strip words (one per line)', clients_title: 'Clients headline', experience_title: 'Experience headline', location_text: 'Location text', available: 'Show "Available for work"', show: 'Show on home page' };
 const label = (k) => LABELS[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
 const blank = (v) => typeof v === 'string' ? '' : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
 
@@ -396,14 +392,22 @@ const GROUPS = {
   about: [['about', null]],
   work: [['__workhead', 'Heading'], ['__worklayout', 'Layout'], ['__cats', 'Categories']],
   contact: [['contact', 'Headline'], ['__contactinfo', 'Email, phone and social links']],
-  settings: [['__general', 'Your name and title'], ['layout', 'Layout'], ['footer', 'Footer']]
+  settings: [['__general', 'Your name and title'], ['layout', 'Layout'], ['footer', 'Footer'], ['__labels', 'Small texts (buttons and labels)']],
+  header: [['__hlogo', 'Logo'], ['__hlinks', 'Menu links'], ['__hbtn', 'Button in the menu']],
+  style: [['__colors', 'Colours'], ['__fonts', 'Fonts and heading size']]
 };
-const GROUP_PAGE = { work: 'work.html', home: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' };
+const GROUP_PAGE = { header: 'index.html', style: 'index.html', work: 'work.html', home: 'index.html', about: 'about.html', contact: 'contact.html', settings: 'index.html' };
 function group(title, open, children, page) {
   const d = document.createElement('details'); d.className = 'grp'; d.open = open; if (page) d.dataset.page = page;
   d.innerHTML = `<summary>${esc(title)}</summary><div class="in"></div>`;
   children.forEach((c) => d.querySelector('.in').appendChild(c));
   return d;
+}
+const hint = (t) => { const p = document.createElement('p'); p.className = 'hint'; p.style.margin = '0 0 12px'; p.textContent = t; return p; };
+function resetBtn() {
+  const b = document.createElement('button'); b.className = 'ghost'; b.style.cssText = 'width:100%;margin:4px 0 12px'; b.textContent = 'Reset colours to the original';
+  b.onclick = () => { ['bg', 'surface', 'text', 'headings', 'muted', 'accent', 'line'].forEach((k) => S.site.theme[k] = DEF.theme[k]); renderSide(); };
+  return b;
 }
 function groupForm(box, tab) {
   box.innerHTML = '';
@@ -418,6 +422,13 @@ function groupForm(box, tab) {
     if (key === '__workhead') return box.appendChild(group(title, true, ['headline', 'subline'].map((k) => field(S.site.work, k, 2, page)), page));
     if (key === '__worklayout') return box.appendChild(group(title, true, ['columns', 'card_ratio', 'card_style', 'show_filters', 'show_tags'].map((k) => field(S.site.work, k, 2, page)), page));
     if (key === '__cats') return box.appendChild(group(title, true, [categoriesField()], page));
+    const sub = (obj, keys) => keys.map((k) => field(obj, k, 2, page));
+    if (key === '__hlogo') return box.appendChild(group(title, true, [...sub(S.site.header, ['logo', 'logo_height', 'logo_text', 'show_icon']), hint('With a logo image, the text and icon are hidden. Use a PNG or SVG with a transparent background.')], page));
+    if (key === '__hlinks') return box.appendChild(group(title, true, sub(S.site.header, ['nav_home', 'nav_work', 'nav_about', 'nav_contact']), page));
+    if (key === '__hbtn') return box.appendChild(group(title, false, sub(S.site.header, ['show_button', 'button_text']), page));
+    if (key === '__colors') return box.appendChild(group(title, true, [...sub(S.site.theme, ['bg', 'surface', 'text', 'headings', 'muted', 'accent', 'line']), resetBtn()], page));
+    if (key === '__fonts') return box.appendChild(group(title, true, [...sub(S.site.theme, ['display_font', 'body_font', 'heading_size']), hint('Arabic-ready fonts: Cairo, Tajawal, Almarai, IBM Plex Sans Arabic, Readex Pro, Noto Kufi Arabic.')], page));
+    if (key === '__labels') return box.appendChild(group(title, false, sub(S.site.labels, Object.keys(S.site.labels)), page));
     if (key === '__general') return box.appendChild(group(title, true, pick(['name', 'role', 'location', 'available']), page));
     if (key === '__contactinfo') return box.appendChild(group(title, true, pick(['email', 'phone', 'socials']), page));
     const v = S.site[key];
@@ -448,8 +459,14 @@ function field(obj, k, depth, pageHint) {
   if (typeof v === 'boolean') {
     wrap.innerHTML = `<label class="chk"><input type="checkbox" ${v ? 'checked' : ''}> ${esc(label(k))}</label>`;
     wrap.querySelector('input').onchange = (e) => { obj[k] = e.target.checked; refresh(); };
+  } else if (typeof v === 'string' && COLOR_KEYS.includes(k)) {
+    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span><div style="display:flex;gap:8px;align-items:center"><input type="color" value="${esc(v)}" style="width:44px;height:38px;padding:2px;border:1px solid #2A2E30;border-radius:8px;background:#0C0E0F"><input type="text" value="${esc(v)}" style="flex:1"></div></label>`;
+    const [cp, tx] = wrap.querySelectorAll('input');
+    cp.oninput = () => { obj[k] = cp.value.toUpperCase(); tx.value = obj[k]; refresh(); };
+    tx.oninput = () => { if (/^#[0-9a-f]{6}$/i.test(tx.value.trim())) { obj[k] = tx.value.trim().toUpperCase(); cp.value = obj[k]; refresh(); } };
   } else if (typeof v === 'string' && SELECTS[k]) {
-    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span><select>${SELECTS[k].map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
+    const opts = SELECTS[k].includes(v) ? SELECTS[k] : [v, ...SELECTS[k]];
+    wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span><select>${opts.map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
     wrap.querySelector('select').onchange = (e) => { obj[k] = e.target.value; if (k === 'home_columns') S.page = 'index.html'; if (['work_columns', 'columns', 'card_ratio', 'card_style'].includes(k)) S.page = 'work.html'; renderPageSel(); refresh(); };
   } else if (typeof v === 'string' && IMAGE_KEYS.includes(k)) {
     wrap.innerHTML = `<label class="f"><span>${esc(label(k))}</span></label>
@@ -576,26 +593,22 @@ function sliderField(s) {
 
 /* ---------- sign in ---------- */
 function renderLogin(err) {
-  const c = S.cfg || {};
-  root.innerHTML = `<div class="login">
+  root.innerHTML = `<form class="login" id="lf" autocomplete="on">
     <h1>Portfolio editor</h1>
-    <p>Connect this editor to your GitHub repository once. Your key stays on this device only.</p>
-    <ol>
-      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:#FF4A2E">GitHub → New fine-grained token</a>.</li>
-      <li>Name: <b>portfolio editor</b>. Expiration: up to you (e.g. 1 year).</li>
-      <li>Repository access: <b>Only select repositories</b> → <b>portfolio</b>.</li>
-      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
-      <li>Generate token, copy it and paste it below.</li>
-    </ol>
-    <label class="f"><span>Repository (owner/name)</span><input type="text" id="repo" value="${esc(c.repo || 'mohamedmostafasalaheldin-byte/portfolio')}"></label>
-    <label class="f"><span>GitHub token</span><input type="text" id="tok" placeholder="github_pat_…" value=""></label>
-    <button class="pub" id="go">Connect</button>
+    <p>Sign in to edit your website.</p>
+    <label class="f"><span>Username</span><input type="text" id="lu" name="username" autocomplete="username" required></label>
+    <label class="f"><span>Password</span><input type="password" id="lp" name="password" autocomplete="current-password" required style="width:100%;background:#0C0E0F;border:1px solid #2A2E30;border-radius:8px;padding:9px 11px;outline:none"></label>
+    <button class="pub" type="submit" id="go" style="width:100%;padding:12px">Sign in</button>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
-  </div>`;
-  document.getElementById('go').onclick = async () => {
-    S.cfg = { repo: document.getElementById('repo').value.trim(), token: document.getElementById('tok').value.trim() };
-    try { await start(); localStorage.setItem(CFG_KEY, JSON.stringify(S.cfg)); }
-    catch (e) { renderLogin('Could not connect: ' + e.message); }
+  </form>`;
+  document.getElementById('lf').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'Signing in…';
+    try {
+      const d = await api('/login', { method: 'POST', body: JSON.stringify({ user: document.getElementById('lu').value.trim(), pass: document.getElementById('lp').value }) });
+      S.token = d.token; localStorage.setItem(TOKEN_KEY, d.token);
+      await start();
+    } catch (er) { renderLogin(er.message); }
   };
 }
 
@@ -606,9 +619,10 @@ async function start() {
 }
 
 (async function () {
-  try { S.cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) {}
-  if (!S.cfg) return renderLogin();
-  try { await start(); } catch (e) { renderLogin('Could not connect: ' + e.message); }
+  localStorage.removeItem('pf-editor-cfg'); // old GitHub-key sign-in is no longer used
+  S.token = localStorage.getItem(TOKEN_KEY);
+  if (!S.token) return renderLogin();
+  try { await start(); } catch (e) { if (S.token) renderLogin(e.message); }
 })();
 </script>
 </body>

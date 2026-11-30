@@ -1,5 +1,5 @@
 /* Portfolio site — renders every page from content/site.json and content/projects.json.
-   Edit content with Pages CMS (https://app.pagescms.org); no code changes needed. */
+   Edit everything from /admin; no code changes needed. */
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (sel) => document.querySelector(sel);
@@ -56,23 +56,58 @@ function slider(site, projects) {
   </section>`;
 }
 
+// small fixed texts (editor → Settings → Small texts)
+const LABELS = {
+  available: 'Available for work', get_in_touch: 'Get in touch', all: 'All', all_work: '← All work', next_project: 'Next project',
+  client: 'Client', category: 'Category', services: 'Services', year: 'Year',
+  challenge: 'The challenge', idea: 'The idea', result: 'The result',
+  contact_info: 'Contact info', location: 'Location', social: 'Social', experience: 'Experience'
+};
+const L = (site, k) => (site.labels && site.labels[k]) || LABELS[k];
+
+// header (editor → Header)
+const HEADER = { logo: '', logo_height: '32', logo_text: '', show_icon: true, nav_home: 'Home', nav_work: 'Work', nav_about: 'About', nav_contact: 'Contact', show_button: false, button_text: "Let's talk" };
+
+// colours and fonts (editor → Style)
+const THEME = { bg: '#0C0E0F', surface: '#151819', text: '#FFFFFF', headings: '#FFFFFF', muted: '#C4C9CC', accent: '#FF4A2E', line: '#2A2E30', display_font: 'Syne', body_font: 'Inter', heading_size: 'normal' };
+function applyTheme(site) {
+  const t = { ...THEME, ...(site.theme || {}) };
+  const r = document.documentElement.style;
+  const set = (v, val) => val && r.setProperty(v, val);
+  set('--bg', t.bg); set('--bg2', t.surface); set('--text', t.text); set('--head', t.headings);
+  set('--muted', t.muted); set('--dim', t.muted); set('--accent', t.accent); set('--line', t.line);
+  set('--display', `'${t.display_font}', sans-serif`); set('--body', `'${t.body_font}', system-ui, sans-serif`);
+  r.setProperty('--hs', { small: 0.82, normal: 1, large: 1.15 }[t.heading_size] || 1);
+  const fams = [...new Set([t.display_font, t.body_font])].filter((f) => f && !['Syne', 'Inter'].includes(f));
+  if (fams.length) {
+    const href = 'https://fonts.googleapis.com/css2?' + fams.map((f) => 'family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@400;500;600;700').join('&') + '&display=swap';
+    if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+  }
+}
+
 const projectUrl = (p) => `project.html?p=${encodeURIComponent(p.slug || '')}`;
 
 function nav(site, page) {
-  const l = (href, key, text) => `<a href="${href}" class="${page === key ? 'on' : ''}">${text}</a>`;
+  const h = { ...HEADER, ...(site.header || {}) };
+  const l = (href, key) => `<a href="${href}" class="${page === key ? 'on' : ''}">${esc(h['nav_' + key])}</a>`;
+  const text = h.logo_text || site.name;
+  const brand = h.logo
+    ? `<img src="${esc(u(h.logo))}" alt="${esc(text)}" style="height:${esc(h.logo_height)}px;width:auto">`
+    : `${h.show_icon ? '<i></i>' : ''}${esc(text)}`;
   return `<header class="nav"><div class="nav-in">
-    <a class="logo" href="index.html"><i></i>${esc(site.name)}</a>
-    <nav class="links">${l('index.html', 'home', 'Home')}${l('work.html', 'work', 'Work')}${l('about.html', 'about', 'About')}${l('contact.html', 'contact', 'Contact')}</nav>
+    <a class="logo" href="index.html">${brand}</a>
+    <nav class="links">${l('index.html', 'home')}${l('work.html', 'work')}${l('about.html', 'about')}${l('contact.html', 'contact')}${h.show_button ? `<a class="nav-btn" href="contact.html">${esc(h.button_text)}</a>` : ''}</nav>
   </div></header>`;
 }
 
 function footer(site) {
+  const H = { ...HEADER, ...(site.header || {}) };
   const words = (site.footer?.marquee || []).map((w) => `<span>${esc(w)}</span><em>↑</em>`).join('');
   const socials = (site.socials || []).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join('');
   return `<footer class="foot">
-    <div class="cta rv"><h2>${esc(site.footer?.cta)}</h2><a class="btn" href="contact.html">Get in touch</a></div>
+    <div class="cta rv"><h2>${esc(site.footer?.cta)}</h2><a class="btn" href="contact.html">${esc(L(site, 'get_in_touch'))}</a></div>
     <div class="marq"><div class="track">${words}${words}${words}${words}</div></div>
-    <div class="tiles"><a href="work.html">Work</a><a href="about.html">About</a><a href="contact.html">Contact</a></div>
+    <div class="tiles"><a href="work.html">${esc(H.nav_work)}</a><a href="about.html">${esc(H.nav_about)}</a><a href="contact.html">${esc(H.nav_contact)}</a></div>
     <div class="bottom"><span>© ${new Date().getFullYear()} ${esc(site.name)}</span><div>${socials}</div><span>${esc(site.location)}</span></div>
   </footer>`;
 }
@@ -89,7 +124,7 @@ function home(site, projects) {
   <section class="hero wrap">
     <h1 class="h1 rv">${esc(site.home?.headline)}</h1>
     <p class="sub rv">${esc(site.home?.subline)}</p>
-    <div class="meta">${site.available ? '<span><span class="dot"></span>Available for work</span>' : '<span></span>'}<span style="color:var(--muted)">${esc(site.location)}</span></div>
+    <div class="meta">${site.available ? `<span><span class="dot"></span>${esc(L(site, 'available'))}</span>` : '<span></span>'}<span style="color:var(--muted)">${esc(site.location)}</span></div>
   </section>
   <section class="wall c${esc(lay(site).home_columns)}">${list.map(tile).join('')}</section>
   ${slider(site, projects)}
@@ -110,7 +145,7 @@ function work(site, projects) {
   return `
   <section class="hero wrap"><h1 class="h1 rv">${esc(w.headline)}</h1><p class="sub rv">${esc(w.subline)}</p></section>
   <section class="wrap">
-    ${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">All</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+    ${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
     <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div>
   </section>`;
 }
@@ -128,7 +163,7 @@ function about(site, projects) {
     <div class="points">${(a.points || []).map((pt, i) => `<div class="point rv"><b>${String(i + 1).padStart(2, '0')}</b><p>${esc(pt.text)}</p></div>`).join('')}</div>
   </section>
   ${(a.experience || []).length ? `<section class="wrap xp">
-    <h2 class="rv">${esc(a.experience_title || 'Experience')}</h2>
+    <h2 class="rv">${esc(a.experience_title || L(site, 'experience'))}</h2>
     <div>${a.experience.map((x) => `<div class="xp-row rv"><b>${esc(x.company)}</b><span>${esc(x.role)}</span><span>${esc(x.place)}</span><span>${esc(x.years)}</span></div>`).join('')}</div>
     ${(a.skills || []).length ? `<div class="skills rv">${a.skills.map((s) => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
   </section>` : ''}
@@ -143,9 +178,9 @@ function contact(site) {
   return `
   <section class="c-hero wrap"><h1 class="rv">${esc(site.contact?.headline)}</h1><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></section>
   <section class="wrap"><div class="boxes">
-    <div class="box rv"><h3>Contact info</h3><p>${esc(site.phone)}<br><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p></div>
-    <div class="box rv"><h3>Location</h3><p>${esc(site.contact?.location_text || site.location)}</p></div>
-    <div class="box rv"><h3>Social</h3><p>${socials}</p></div>
+    <div class="box rv"><h3>${esc(L(site, 'contact_info'))}</h3><p>${esc(site.phone)}<br><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p></div>
+    <div class="box rv"><h3>${esc(L(site, 'location'))}</h3><p>${esc(site.contact?.location_text || site.location)}</p></div>
+    <div class="box rv"><h3>${esc(L(site, 'social'))}</h3><p>${socials}</p></div>
   </div></section>`;
 }
 
@@ -156,23 +191,23 @@ function project(site, projects) {
   if (!p) return `<section class="hero wrap"><h1 class="h1">Project not found</h1><p class="sub"><a href="work.html">Back to work →</a></p></section>`;
   document.title = `${p.title} — ${site.name}`;
   const next = projects[(i + 1) % projects.length];
-  const block = (title, text) => text ? `<div class="rv"><h3>${title}</h3><p>${esc(text)}</p></div>` : '';
+  const block = (title, text) => text ? `<div class="rv"><h3>${esc(title)}</h3><p>${esc(text)}</p></div>` : '';
   return `
   <section class="p-head wrap">
-    <a class="back" href="work.html">← All work</a>
+    <a class="back" href="work.html">${esc(L(site, 'all_work'))}</a>
     <h1 class="rv">${esc(p.title)}</h1>
     ${p.summary ? `<p class="sub rv" style="text-align:left;max-width:720px">${esc(p.summary)}</p>` : ''}
     <div class="p-info">
-      ${p.client ? `<div><small>Client</small>${esc(p.client)}</div>` : ''}
-      ${p.category ? `<div><small>Category</small>${esc(p.category)}</div>` : ''}
-      ${(p.tags || []).length ? `<div><small>Services</small>${p.tags.map(esc).join(', ')}</div>` : ''}
-      ${p.year ? `<div><small>Year</small>${esc(p.year)}</div>` : ''}
+      ${p.client ? `<div><small>${esc(L(site, 'client'))}</small>${esc(p.client)}</div>` : ''}
+      ${p.category ? `<div><small>${esc(L(site, 'category'))}</small>${esc(p.category)}</div>` : ''}
+      ${(p.tags || []).length ? `<div><small>${esc(L(site, 'services'))}</small>${p.tags.map(esc).join(', ')}</div>` : ''}
+      ${p.year ? `<div><small>${esc(L(site, 'year'))}</small>${esc(p.year)}</div>` : ''}
     </div>
   </section>
   <section class="p-cover wrap rv">${media(p.cover, p.color, p.title)}</section>
-  <section class="wrap"><div class="p-text">${block('The challenge', p.challenge)}${block('The idea', p.idea)}${block('The result', p.result)}</div></section>
+  <section class="wrap"><div class="p-text">${block(L(site, 'challenge'), p.challenge)}${block(L(site, 'idea'), p.idea)}${block(L(site, 'result'), p.result)}</div></section>
   ${rowsOf(p, site).length ? `<section class="wrap p-gal">${rowsOf(p, site).map((r) => `<div class="p-row c${esc(r.cols)}" ${r.ratio && r.ratio !== 'auto' ? `style="--r:${esc(r.ratio)}" data-r` : ''}>${(r.images || []).map((g) => `<img class="rv" src="${esc(u(g))}" alt="${esc(p.title)}" loading="lazy">`).join('')}</div>`).join('')}</section>` : ''}
-  ${next && next !== p ? `<a class="p-next wrap" href="${projectUrl(next)}"><small>Next project</small><b>${esc(next.title)} →</b></a>` : ''}`;
+  ${next && next !== p ? `<a class="p-next wrap" href="${projectUrl(next)}"><small>${esc(L(site, 'next_project'))}</small><b>${esc(next.title)} →</b></a>` : ''}`;
 }
 
 /* ---------- boot ---------- */
@@ -185,6 +220,7 @@ let SITE = {};
   try {
     const [site, projects] = await Promise.all([load('content/site.json'), load('content/projects.json')]);
     SITE = site;
+    applyTheme(site);
     if (page !== 'project') document.title = `${site.name} — ${site.role}`;
     $('#nav').innerHTML = nav(site, page === 'project' ? 'work' : page);
     $('#app').innerHTML = PAGES[page](site, projects);
