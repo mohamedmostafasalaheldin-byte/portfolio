@@ -24,7 +24,12 @@
   },
   "work": {
     "headline": "Brand identities, type & campaigns.",
-    "subline": "Selected work for clients across Egypt, Saudi Arabia and the UAE"
+    "subline": "Selected work for clients across Egypt, Saudi Arabia and the UAE",
+    "columns": "1",
+    "card_ratio": "16/9",
+    "card_style": "card",
+    "show_filters": true,
+    "show_tags": true
   },
   "about": {
     "headline": "A decade of designing brands",
@@ -133,7 +138,6 @@
   },
   "layout": {
     "home_columns": "2",
-    "work_columns": "2",
     "project_columns": "1",
     "cursor_ring": true
   },
@@ -142,10 +146,18 @@
     "title": "",
     "mode": "categories",
     "categories": [
-      "Social media",
-      "Typography"
+      "Typography",
+      "Social media"
     ],
     "images": [],
     "speed": "normal"
-  }
+  },
+  "categories": [
+    "Brand identity",
+    "Logo design",
+    "Typography",
+    "Social media",
+    "Campaign KV",
+    "Packaging"
+  ]
 }
