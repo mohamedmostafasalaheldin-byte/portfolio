@@ -173,11 +173,16 @@ const BLOCKS = {
   },
   work_grid: {
     label: 'Work grid with filters', group: 'Work', sdef: { desktop: { pt: 0, pb: 160 }, mobile: { pt: 0, pb: 90 } },
-    defaults: { columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true },
-    fields: [['columns', 'select', 'Per row', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
+    defaults: { layout: 'stack', columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
+    fields: [['layout', 'select', 'Layout', [['stack', 'Full-screen stack (scroll reveals the next)'], ['grid', 'Grid']]], ['stack_button', 'text', 'Button text (stack layout)'], ['columns', 'select', 'Per row (grid layout)', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
     render: (b, { site, projects }) => {
       const w = b.props, cats = orderedCats(site, projects);
       const card = (p) => `<a class="card" href="${projectUrl(p)}" data-cat="${esc(p.category)}">${media(p.cover, p.color, p.title)}<h3>${esc(p.title)}</h3>${w.show_tags && (p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</a>`;
+      const filters = w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
+      if (w.layout !== 'grid') {
+        const item = (p, i) => `<a class="card stk-i" href="${projectUrl(p)}" data-cat="${esc(p.category)}" style="z-index:${i + 1}"><div class="stk-bg" style="background:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : ''}</div><div class="stk-txt"><span class="stk-n">${String(i + 1).padStart(2, '0')} / ${String(projects.length).padStart(2, '0')}</span><h3>${esc(p.title)}</h3><p>${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>${w.show_tags && (p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${w.stack_button ? `<span class="stk-btn">${esc(w.stack_button)} →</span>` : ''}</div></a>`;
+        return `${filters ? `<div class="bw">${filters}</div>` : ''}<div class="stk">${projects.map(item).join('')}</div>`;
+      }
       return `<div class="bw">${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div></div>`;
     }
@@ -550,10 +555,20 @@ const cio = new IntersectionObserver((es) => es.forEach((e) => {
 const aio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); aio.unobserve(e.target); } }), { threshold: 0.12 });
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.06 });
 
+let stkOn = false;
+function stackFx() {
+  const items = [...document.querySelectorAll('.stk-i')].filter((x) => x.style.display !== 'none');
+  items.forEach((it, i) => {
+    const next = items[i + 1]; let k = 0;
+    if (next) { const t = next.getBoundingClientRect().top; k = Math.min(1, Math.max(0, 1 - t / innerHeight)); }
+    it.style.setProperty('--k', k.toFixed(3));
+  });
+}
 function wire(site) {
+  if (document.querySelector('.stk')) { stackFx(); if (!stkOn) { stkOn = true; let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; stackFx(); }); }; addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); } }
   document.querySelectorAll('.filters button').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.card').forEach((c) => { c.style.display = b.dataset.f === '*' || c.dataset.cat === b.dataset.f ? '' : 'none'; });
+    document.querySelectorAll('.card').forEach((c) => { c.style.display = b.dataset.f === '*' || c.dataset.cat === b.dataset.f ? '' : 'none';  if (document.querySelector('.stk')) stackFx();});
   }));
   if (!EDIT && !reduce) document.querySelectorAll('.wcount b[data-to]').forEach((b) => cio.observe(b));
   const ST = site.styles || {};

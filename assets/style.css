@@ -263,3 +263,20 @@ p.wh{font-family:var(--body);font-weight:400;font-size:clamp(18px,1.6vw,24px);le
 .ed-add{all:unset;position:fixed;z-index:9995;display:none;transform:translate(-50%,-50%);cursor:pointer;width:30px;height:30px;border-radius:50%;background:#FF4A2E;color:#fff;font:600 20px/30px system-ui;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .ed-drop{position:fixed;z-index:9996;display:none;background:#4EA2FF;pointer-events:none;box-shadow:0 0 0 3px rgba(78,162,255,.25)}
 .ed-drop span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#4EA2FF;color:#fff;font:500 11px Inter,system-ui;padding:3px 8px;border-radius:99px;white-space:nowrap}
+
+/* work: full-screen stack — each project pins, the next one slides over it */
+.stk{position:relative}
+.stk-i{position:sticky;top:0;display:block;height:100vh;height:100svh;overflow:hidden;color:#fff;--k:0}
+.stk-bg{position:absolute;inset:0;transform:scale(calc(1 - var(--k) * .08));filter:brightness(calc(1 - var(--k) * .6));transform-origin:50% 0;transition:none;will-change:transform}
+.stk-bg img{width:100%;height:100%;object-fit:cover;display:block}
+.stk-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.1) 45%,transparent 70%)}
+.stk-txt{position:absolute;left:0;right:0;bottom:0;padding:0 var(--side,48px) clamp(36px,6vh,72px);display:grid;gap:10px;justify-items:start;opacity:calc(1 - var(--k) * 1.4)}
+.stk-n{font-size:13px;letter-spacing:.12em;opacity:.75}
+.stk-txt h3{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(40px,7vw,120px);line-height:.95;letter-spacing:-.02em;color:#fff}
+.stk-txt p{margin:0;font-size:clamp(15px,1.4vw,18px);opacity:.85}
+.stk-txt .tags span{border-color:rgba(255,255,255,.35);color:#fff}
+.stk-btn{margin-top:8px;display:inline-block;padding:12px 22px;border-radius:999px;background:var(--accent);color:#0C0E0F;font-weight:600;font-size:14px;transition:transform .3s}
+.stk-i:hover .stk-btn{transform:translateX(6px)}
+.blk-work_grid .filters{margin-bottom:28px}
+@media (max-width:700px){.stk-txt{padding:0 20px 40px}}
+@media (prefers-reduced-motion:reduce){.stk-bg,.stk-txt{transform:none;filter:none;opacity:1}}
