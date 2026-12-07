@@ -173,7 +173,7 @@
     "button_text": "Let's talk"
   },
   "theme": {
-    "bg": "#0C0E0F",
+    "bg": "#161819",
     "surface": "#151819",
     "text": "#FFFFFF",
     "headings": "#FFFFFF",
@@ -215,6 +215,11 @@
           "t": 80,
           "b": 10
         }
+      }
+    },
+    "section.header": {
+      "bg": {
+        "type": "color"
       }
     }
   },
