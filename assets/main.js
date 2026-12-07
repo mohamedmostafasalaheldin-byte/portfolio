@@ -173,15 +173,24 @@ const BLOCKS = {
   },
   work_grid: {
     label: 'Work grid with filters', group: 'Work', sdef: { desktop: { pt: 0, pb: 160 }, mobile: { pt: 0, pb: 90 } },
-    defaults: { layout: 'stack', columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
-    fields: [['layout', 'select', 'Layout', [['stack', 'Full-screen stack (scroll reveals the next)'], ['grid', 'Grid']]], ['stack_button', 'text', 'Button text (stack layout)'], ['columns', 'select', 'Per row (grid layout)', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
+    defaults: { layout: 'stack', fx: 'stack', fx_strength: 'normal', fx_dark: 'normal', stk_height: '100', stk_radius: '0', stk_text: 'bottom-left', stk_counter: true, columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
+    fields: [['layout', 'select', 'Layout', [['stack', 'Full-screen stack (scroll reveals the next)'], ['grid', 'Grid']]],
+      ['fx', 'select', 'Scroll effect (stack layout)', [['stack', 'Stack — shrinks and darkens'], ['cards', 'Card deck — pushed back like cards'], ['parallax', 'Parallax — slides up slower'], ['fade', 'Fade — dissolves away'], ['zoom', 'Zoom — next image zooms in'], ['tilt', '3D tilt — tips backwards'], ['blur', 'Blur — goes soft'], ['curtain', 'Curtain — next wipes up like a curtain'], ['none', 'None — just stacks']]],
+      ['fx_strength', 'select', 'Effect strength', [['soft', 'Soft'], ['normal', 'Normal'], ['strong', 'Strong']]],
+      ['fx_dark', 'select', 'Darken the one underneath', [['none', 'No'], ['light', 'A little'], ['normal', 'Normal'], ['strong', 'A lot']]],
+      ['stk_height', 'select', 'Height of each project', [['100', 'Full screen'], ['90', '90% of the screen'], ['80', '80% of the screen']]],
+      ['stk_radius', 'select', 'Rounded corners', [['0', 'None'], ['12', 'Small'], ['24', 'Medium'], ['40', 'Large']]],
+      ['stk_text', 'select', 'Text position', [['bottom-left', 'Bottom left'], ['bottom-center', 'Bottom center'], ['center', 'Middle'], ['top-left', 'Top left']]],
+      ['stk_counter', 'bool', 'Show the 01 / 09 counter'],
+      ['stack_button', 'text', 'Button text (empty = no button)'], ['columns', 'select', 'Per row (grid layout)', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
     render: (b, { site, projects }) => {
       const w = b.props, cats = orderedCats(site, projects);
       const card = (p) => `<a class="card" href="${projectUrl(p)}" data-cat="${esc(p.category)}">${media(p.cover, p.color, p.title)}<h3>${esc(p.title)}</h3>${w.show_tags && (p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</a>`;
       const filters = w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
       if (w.layout !== 'grid') {
-        const item = (p, i) => `<a class="card stk-i" href="${projectUrl(p)}" data-cat="${esc(p.category)}" style="z-index:${i + 1}"><div class="stk-bg" style="background:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : ''}</div><div class="stk-txt"><span class="stk-n">${String(i + 1).padStart(2, '0')} / ${String(projects.length).padStart(2, '0')}</span><h3>${esc(p.title)}</h3><p>${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>${w.show_tags && (p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${w.stack_button ? `<span class="stk-btn">${esc(w.stack_button)} →</span>` : ''}</div></a>`;
-        return `${filters ? `<div class="bw">${filters}</div>` : ''}<div class="stk">${projects.map(item).join('')}</div>`;
+        const se = (k) => ` data-e="block:${esc(b.id)}:${k}" data-noedit`;
+        const item = (p, i) => `<a class="card stk-i" href="${projectUrl(p)}" data-cat="${esc(p.category)}" style="z-index:${i + 1}"><div class="stk-bg" style="background:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : ''}</div><div class="stk-txt"${se('stk_box')}>${w.stk_counter !== false ? `<span class="stk-n"${se('stk_count')}>${String(i + 1).padStart(2, '0')} / ${String(projects.length).padStart(2, '0')}</span>` : ''}<h3${se('stk_title')}>${esc(p.title)}</h3><p${se('stk_meta')}>${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>${w.show_tags && (p.tags || []).length ? `<div class="tags"${se('stk_tags')}>${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${w.stack_button ? `<span class="stk-btn"${se('stk_btn')}>${esc(w.stack_button)} →</span>` : ''}</div></a>`;
+        return `${filters ? `<div class="bw">${filters}</div>` : ''}<div class="stk" data-fx="${esc(w.fx || 'stack')}" data-tx="${esc(w.stk_text || 'bottom-left')}" style="--fs:${{ soft: 0.5, normal: 1, strong: 1.7 }[w.fx_strength] || 1};--fd:${{ none: 0, light: 0.3, normal: 0.6, strong: 0.85 }[w.fx_dark] ?? 0.6};--sh:${+w.stk_height || 100};--sr:${+w.stk_radius || 0}px">${projects.map(item).join('')}</div>`;
       }
       return `<div class="bw">${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div></div>`;
@@ -401,6 +410,9 @@ function decl(st, k) {
   if (st.hsz && +st.hsz !== 100) d.push('--bsz:' + (+st.hsz / 100));
   if (st.w !== '' && st.w != null && !isNaN(+st.w)) d.push('width:' + (+st.w) + '%');
   if (px(st.maxw)) d.push('max-width:' + px(st.maxw));
+  if (st.posy) d.push('top:0!important;bottom:0!important;display:grid!important;align-content:' + ({ top: 'start', middle: 'center', bottom: 'end' }[st.posy] || 'end') + '!important');
+  if (st.posx) { const j = { left: 'start', center: 'center', right: 'end' }[st.posx] || 'start'; d.push(`justify-items:${j}!important;text-align:${cv(st.posx)}!important`); }
+  if (st.ox !== '' && st.ox != null && !isNaN(+st.ox) || st.oy !== '' && st.oy != null && !isNaN(+st.oy)) d.push(`translate:${+st.ox || 0}px ${+st.oy || 0}px`);
   if (px(st.minh)) d.push('min-height:' + px(st.minh));
   ['mg', 'pd'].forEach((bx) => { const o = st[bx]; if (o && typeof o === 'object') ['t', 'r', 'b', 'l'].forEach((s, i) => { if (px(o[s])) d.push(`${bx === 'mg' ? 'margin' : 'padding'}-${['top', 'right', 'bottom', 'left'][i]}:${px(o[s])}`); }); });
   const bg = st.bg;
@@ -559,9 +571,10 @@ let stkOn = false;
 function stackFx() {
   const items = [...document.querySelectorAll('.stk-i')].filter((x) => x.style.display !== 'none');
   items.forEach((it, i) => {
-    const next = items[i + 1]; let k = 0;
-    if (next) { const t = next.getBoundingClientRect().top; k = Math.min(1, Math.max(0, 1 - t / innerHeight)); }
-    it.style.setProperty('--k', k.toFixed(3));
+    const next = items[i + 1], h = it.offsetHeight || innerHeight; let k = 0;
+    if (next) { const t = next.getBoundingClientRect().top - (innerHeight - h); k = Math.min(1, Math.max(0, 1 - t / h)); }
+    const e = Math.min(1, Math.max(0, 1 - (it.getBoundingClientRect().top - (innerHeight - h)) / h));
+    it.style.setProperty('--k', k.toFixed(3)); it.style.setProperty('--e', e.toFixed(3));
   });
 }
 function wire(site) {
@@ -657,6 +670,8 @@ function editor() {
     if (e.target.closest('.ed-bar,.ed-add')) return;
     if (EDITING && EDITING.contains(e.target)) return;
     e.preventDefault(); e.stopPropagation();
+    const a = e.target.closest('a[href]');
+    if (a && (e.ctrlKey || e.metaKey) && host.goto && host.goto(a.getAttribute('href'))) return;
     const el = e.target.closest(PICK); if (!el) return;
     SEL = kindOf(el); refresh(); host.select(SEL, PAGE === 'project' && CUR ? CUR.slug : null);
   }, true);
@@ -667,6 +682,7 @@ function editor() {
   document.addEventListener('dblclick', (e) => {
     const im = e.target.closest('[data-img]'); if (im) { e.preventDefault(); host.pickImage(im.dataset.img); return; }
     const el = e.target.closest('[data-e],[data-edit]'); if (!el || EDITING === el) return;
+    if (el.hasAttribute('data-noedit')) { e.preventDefault(); return; }
     e.preventDefault(); EDITING = el;
     const rich = el.hasAttribute('data-rich'); el.contentEditable = rich ? 'true' : 'plaintext-only';
     const w = el.closest('[data-w]'); if (w) w.draggable = false;
@@ -720,7 +736,7 @@ function editor() {
   window.__ed = {
     after() { document.querySelectorAll('#app [data-w]').forEach((w) => (w.draggable = true)); requestAnimationFrame(refresh); },
     set(sel, goto) { SEL = sel; refresh(); if (goto) { const t = find(sel); if (t) { const r = t.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } },
-    blocks() { return [...document.querySelectorAll('#app > [data-block]')].map((s) => ({ id: s.dataset.block, els: [...s.querySelectorAll('[data-e]')].map((x) => ({ path: x.dataset.e, text: x.innerText.trim().slice(0, 40) })) })); }
+    blocks() { return [...document.querySelectorAll('#app > [data-block]')].map((s) => ({ id: s.dataset.block, els: [...s.querySelectorAll('[data-e]')].filter((x, i, a) => a.findIndex((y) => y.dataset.e === x.dataset.e) === i).map((x) => ({ path: x.dataset.e, text: x.hasAttribute('data-noedit') ? 'all projects' : x.innerText.trim().slice(0, 40) })) })); }
   };
   window.__pfRender = render;
 }

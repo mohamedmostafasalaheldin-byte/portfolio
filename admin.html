@@ -229,7 +229,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
     </footer>
   </aside>
   <main class="canvas">
-    <div class="cbar"><span class="state" id="state">…</span><select id="pageSel" title="Page you are editing" style="width:auto;max-width:260px;padding:4px 8px;font-size:12px"></select><span id="devlabel">Desktop</span><span class="hint">Click to select · double-click to type · drag widgets in</span></div>
+    <div class="cbar"><span class="state" id="state">…</span><select id="pageSel" title="Page you are editing" style="width:auto;max-width:260px;padding:4px 8px;font-size:12px"></select><span id="devlabel">Desktop</span><span class="hint">Click to select · double-click to type · Ctrl+click a link to open that page</span></div>
     <div class="fw"><iframe id="pv" title="Live preview"></iframe></div>
   </main>
 </div>
@@ -300,7 +300,7 @@ function dp(path) {
   return null;
 }
 const blockLabel = (s) => (s.type === 'custom' ? s.name || 'Section' : (BLOCKS[s.type] || {}).label || s.type);
-const LBL = { headline: 'Headline', subline: 'Sub-line', heading: 'Heading', body: 'Text', eyebrow: 'Small line', title: 'Title', quote: 'Quote', author: 'Name', role: 'Role', button_text: 'Button', text: 'Text', caption: 'Caption', number: 'Number', label: 'Label', company: 'Company', place: 'Place', years: 'Years', name: 'Name', summary: 'Summary', challenge: 'Challenge', idea: 'Idea', result: 'Result', client: 'Client', year: 'Year', location: 'City', email: 'Email', phone: 'Phone', cta: 'Footer headline' };
+const LBL = { stk_box: 'Text box (all projects)', stk_count: 'Counter (all projects)', stk_title: 'Project titles', stk_meta: 'Category & year', stk_tags: 'Tags', stk_btn: 'Button (all projects)', headline: 'Headline', subline: 'Sub-line', heading: 'Heading', body: 'Text', eyebrow: 'Small line', title: 'Title', quote: 'Quote', author: 'Name', role: 'Role', button_text: 'Button', text: 'Text', caption: 'Caption', number: 'Number', label: 'Label', company: 'Company', place: 'Place', years: 'Years', name: 'Name', summary: 'Summary', challenge: 'Challenge', idea: 'Idea', result: 'Result', client: 'Client', year: 'Year', location: 'City', email: 'Email', phone: 'Phone', cta: 'Footer headline' };
 const elName = (path) => { const last = String(path).split(/[:.]/).filter((x) => !/^\d+$/.test(x)).pop(); if (String(path).startsWith('site:header.nav_')) return 'Menu link'; if (String(path).startsWith('site:labels.')) return 'Label'; return LBL[last] || 'Text'; };
 function nameOf(sel) {
   if (!sel) return '';
@@ -460,11 +460,17 @@ window.__pf = {
   action: (act, id) => secAction(act, id),
   drop: (data, to) => handleDrop(data, to),
   widget: (act, id) => wAction(act, id),
+  goto(href) { const v = pageFromHref(href); if (v == null) return false; setPage(v); return true; },
   text(path, v) { const p = dp(path); if (!p) return; setP(S, p, v); changed({ label: 'Typed on the page', noPush: true }); document.querySelectorAll(`[data-path="${CSS.escape(p)}"]`).forEach((i) => { if (document.activeElement !== i) i.value = v; }); },
   textDone() { if (recT) { clearTimeout(recT); record(); } },
   key(k, shift) { if (k === 's') $('publish').click(); else if (k === 'y' || shift) redo(); else undo(); },
   pickImage(path) { const p = dp(path); if (!p) return; library((g) => { setP(S, p, g); if (p.startsWith('projects.')) S.projects.forEach(syncGallery); changed({ label: 'Changed image', redraw: true }); }); }
 };
+function pageFromHref(href) {
+  const m = String(href || '').match(/^(?:\.\/|\/)?(index|work|about|contact|project)?(?:\.html)?(?:\?p=([^#&]+))?(?:#.*)?$/); if (!m) return null;
+  if (m[1] === 'project') { const i = S.projects.findIndex((p) => p.slug === decodeURIComponent(m[2] || '')); return i > -1 ? 'p:' + i : null; }
+  return { index: 'home', work: 'work', about: 'about', contact: 'contact' }[m[1] || 'index'] || null;
+}
 function push(goto) {
   if (goto) pvGoto = true; clearTimeout(pvT);
   pvT = setTimeout(() => {
@@ -814,6 +820,35 @@ function drawElement(p) {
     const blockId = key.startsWith('block:') ? key.split(':')[1] : null, b = blockId && secOf(blockId);
     crumbs([b ? { t: blockLabel(b), fn: () => select({ kind: 'sec', key: blockId }) } : { t: key.startsWith('site:header') ? 'Header' : key.startsWith('project:') ? 'Project' : 'Site' }, { t: elName(key) }]);
     tabs(p, [['content', 'Content'], ['style', 'Style'], ['advanced', 'Advanced']]);
+    const navPg = (key.match(/^site:header\.nav_(home|work|about|contact)$/) || [])[1];
+    if (TAB === 'content' && navPg) p.appendChild(box(btn('Open the ' + PAGES.find((x) => x[0] === navPg)[1] + ' page →', () => setPage(navPg), 'primary wide')));
+    const stk = (key.match(/:(stk_\w+)$/) || [])[1];
+    if (stk) {
+      const bp = `${secBase()}.${secs().indexOf(b)}.props`;
+      if (TAB === 'content') {
+        p.appendChild(note('<b>One style for every project</b>Whatever you change here applies to this text on all the projects in the stack, and can be different on desktop, tablet and mobile (use the device buttons).' + (['stk_title', 'stk_meta', 'stk_tags'].includes(stk) ? ' The words come from each project’s own settings.' : '')));
+        if (stk === 'stk_btn') p.appendChild(box(dText(bp + '.stack_button', 'Button text (empty = no button)', { redraw: true })));
+        if (stk === 'stk_count') p.appendChild(box(dToggle(bp + '.stk_counter', 'Show the counter', { redraw: true })));
+        if (stk === 'stk_tags') p.appendChild(box(dToggle(bp + '.show_tags', 'Show tags', { redraw: true })));
+        if (stk === 'stk_box') p.appendChild(box(dSelect(bp + '.stk_text', 'Quick position', [['bottom-left', 'Bottom left'], ['bottom-center', 'Bottom center'], ['center', 'Middle'], ['top-left', 'Top left']], { redraw: true }), el('<p class="help">For exact placement per device use the Style tab.</p>')));
+        p.appendChild(box(btn('Edit the whole section →', () => select({ kind: 'sec', key: blockId }), 'small wide')));
+      }
+      if (TAB === 'style') {
+        if (stk === 'stk_box') {
+          p.appendChild(grp('Position', true, cSeg(sk, 'posx', 'Horizontal', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']], { resp: 1 }), cSeg(sk, 'posy', 'Vertical', [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']], { resp: 1 }),
+            cNum(sk, 'ox', 'Nudge left / right', { resp: 1, min: -600, max: 600, unit: 'px', def: 0 }), cNum(sk, 'oy', 'Nudge up / down', { resp: 1, min: -600, max: 600, unit: 'px', def: 0 }), cNum(sk, 'maxw', 'Max width', { resp: 1, min: 0, max: 1600, unit: 'px' })));
+          p.appendChild(grp('Spacing inside', true, cBox(sk, 'pd', 'Padding', { resp: 1 })));
+          p.appendChild(grp('Text colour', false, cColor(sk, 'color', 'Colour for all the text')));
+        } else {
+          p.appendChild(grp('Typography', true, typo(sk)));
+          p.appendChild(grp('Colour', true, cColor(sk, 'color', stk === 'stk_btn' ? 'Text colour' : 'Text colour')));
+          if (stk === 'stk_btn') p.appendChild(grp('Button', true, bgC(sk), cNum(sk, 'rad', 'Corner radius', { min: 0, max: 100, unit: 'px' }), cBox(sk, 'pd', 'Padding', { resp: 1 })));
+          p.appendChild(grp('Spacing', false, cBox(sk, 'mg', 'Margin', { resp: 1 }), cNum(sk, 'ox', 'Nudge left / right', { resp: 1, min: -400, max: 400, unit: 'px', def: 0 }), cNum(sk, 'oy', 'Nudge up / down', { resp: 1, min: -400, max: 400, unit: 'px', def: 0 })));
+        }
+      }
+      if (TAB === 'advanced') advanced(sk).forEach((x) => x && p.appendChild(x));
+      return;
+    }
     if (TAB === 'content') { p.appendChild(box(dText(path, elName(key), { area: true, rows: 4, help: 'Or double-click it on the page and type.' }), b ? btn('Edit the whole section →', () => select({ kind: 'sec', key: blockId }), 'small wide') : null)); }
     if (TAB === 'style') { p.appendChild(grp('Typography', true, typo(sk))); p.appendChild(grp('Colour & alignment', true, cColor(sk, 'color', 'Text colour'), alignC(sk))); }
     if (TAB === 'advanced') advanced(sk).forEach((x) => x && p.appendChild(x));
