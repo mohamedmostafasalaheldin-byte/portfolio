@@ -137,9 +137,9 @@
     ]
   },
   "layout": {
-    "home_columns": "2",
     "project_columns": "1",
-    "cursor_ring": true
+    "cursor_ring": true,
+    "home_columns": "2"
   },
   "slider": {
     "show": true,
@@ -159,5 +159,287 @@
     "Social media",
     "Campaign KV",
     "Packaging"
-  ]
+  ],
+  "header": {
+    "logo": "",
+    "logo_height": "32",
+    "logo_text": "",
+    "show_icon": true,
+    "nav_home": "Home",
+    "nav_work": "Work",
+    "nav_about": "About",
+    "nav_contact": "Contact",
+    "show_button": false,
+    "button_text": "Let's talk"
+  },
+  "theme": {
+    "bg": "#0C0E0F",
+    "surface": "#151819",
+    "text": "#FFFFFF",
+    "headings": "#FFFFFF",
+    "muted": "#C4C9CC",
+    "accent": "#FF4A2E",
+    "line": "#2A2E30",
+    "display_font": "Syne",
+    "body_font": "Inter",
+    "heading_size": "normal"
+  },
+  "labels": {
+    "available": "Available for work",
+    "get_in_touch": "Get in touch",
+    "all": "All",
+    "all_work": "← All work",
+    "next_project": "Next project",
+    "client": "Client",
+    "category": "Category",
+    "services": "Services",
+    "year": "Year",
+    "challenge": "The challenge",
+    "idea": "The idea",
+    "result": "The result",
+    "contact_info": "Contact info",
+    "location": "Location",
+    "social": "Social",
+    "experience": "Experience"
+  },
+  "meta": {},
+  "form": {},
+  "styles": {
+    "section.30h3hzq": {
+      "pd": {
+        "t": 140,
+        "b": 20
+      },
+      "m": {
+        "pd": {
+          "t": 80,
+          "b": 10
+        }
+      }
+    }
+  },
+  "templates": [],
+  "pages": {
+    "home": {
+      "blocks": [
+        {
+          "id": "2m8pxye",
+          "type": "hero",
+          "props": {
+            "headline": "Senior graphic designer crafting brands with a story",
+            "subline": "Branding · Typography · Social media · Campaign KV",
+            "show_meta": true
+          }
+        },
+        {
+          "id": "oansdmj",
+          "type": "projects",
+          "props": {
+            "title": "",
+            "source": "featured",
+            "category": "",
+            "limit": "0",
+            "columns": "2",
+            "ratio": "16/9",
+            "captions": "hover"
+          }
+        },
+        {
+          "id": "rnyp73e",
+          "type": "slider",
+          "props": {
+            "title": "",
+            "mode": "categories",
+            "categories": [
+              "Typography",
+              "Social media"
+            ],
+            "images": [],
+            "speed": "normal",
+            "ratio": "3/4",
+            "show": true
+          }
+        }
+      ]
+    },
+    "work": {
+      "blocks": [
+        {
+          "id": "95durhb",
+          "type": "hero",
+          "props": {
+            "headline": "Brand identities, type & campaigns.",
+            "subline": "Selected work for clients across Egypt, Saudi Arabia and the UAE",
+            "show_meta": false
+          }
+        },
+        {
+          "id": "7g05rzm",
+          "type": "work_grid",
+          "props": {
+            "layout": "stack",
+            "fx": "none",
+            "fx_strength": "normal",
+            "fx_dark": "normal",
+            "stk_height": "100",
+            "stk_radius": "0",
+            "stk_text": "bottom-left",
+            "stk_counter": true,
+            "columns": "1",
+            "card_ratio": "16/9",
+            "card_style": "card",
+            "show_filters": true,
+            "show_tags": true,
+            "stack_button": "View project"
+          }
+        }
+      ]
+    },
+    "about": {
+      "blocks": [
+        {
+          "id": "nw2ksst",
+          "type": "about_hero",
+          "props": {
+            "headline": "A decade of designing brands",
+            "portrait": "",
+            "stripe": true
+          }
+        },
+        {
+          "id": "30h3hzq",
+          "type": "text",
+          "props": {
+            "eyebrow": "",
+            "heading": "",
+            "body": "I'm Mohamed Mostafa, a detail-oriented senior graphic designer with over a decade of experience in branding, typography and visual design.",
+            "size": "statement"
+          }
+        },
+        {
+          "id": "8kp2roc",
+          "type": "points",
+          "props": {
+            "items": [
+              {
+                "text": "I specialise in building complete brand identities and branding guidelines — strategic, cohesive visual languages that raise brand equity and connect with diverse audiences."
+              },
+              {
+                "text": "My passion goes beyond branding into artistic lettering and contemporary calligraphy, which I bring into my work to give every identity a unique, personal touch."
+              },
+              {
+                "text": "I lead and collaborate with creative teams, giving constructive feedback and holding every project to the highest standard — blending creativity with strategy to exceed expectations."
+              }
+            ]
+          }
+        },
+        {
+          "id": "xzsk2js",
+          "type": "experience",
+          "props": {
+            "title": "Experience",
+            "items": [
+              {
+                "role": "Senior Graphic Designer",
+                "company": "9Yards Communications",
+                "place": "Abu Dhabi",
+                "years": "2024 — Present"
+              },
+              {
+                "role": "Senior Graphic Designer",
+                "company": "FIG",
+                "place": "Egypt",
+                "years": "2024 — 2025"
+              },
+              {
+                "role": "Senior Graphic Designer",
+                "company": "Floortec",
+                "place": "Egypt",
+                "years": "2023 — 2024"
+              },
+              {
+                "role": "Senior Graphic Designer",
+                "company": "ATEQ",
+                "place": "Saudi Arabia",
+                "years": "2022 — 2023"
+              },
+              {
+                "role": "Senior Graphic Designer",
+                "company": "JMI",
+                "place": "Egypt",
+                "years": "2022 — 2023"
+              },
+              {
+                "role": "Senior Graphic Designer",
+                "company": "Sigma Fit Egypt",
+                "place": "Egypt",
+                "years": "2021 — 2022"
+              }
+            ],
+            "skills": [
+              "Logo & brand identity",
+              "Typography & lettering",
+              "Social media design",
+              "Photoshop",
+              "Illustrator",
+              "InDesign",
+              "Premiere Pro"
+            ]
+          }
+        },
+        {
+          "id": "ykqtccv",
+          "type": "clients",
+          "props": {
+            "title": "Brands I've shaped",
+            "items": [
+              {
+                "name": "Floortec",
+                "logo": ""
+              },
+              {
+                "name": "Taktaboth",
+                "logo": ""
+              },
+              {
+                "name": "PRD",
+                "logo": ""
+              },
+              {
+                "name": "Intour Egypt",
+                "logo": ""
+              },
+              {
+                "name": "Clover Coffee",
+                "logo": ""
+              },
+              {
+                "name": "Ateeq",
+                "logo": ""
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "contact": {
+      "blocks": [
+        {
+          "id": "up2whac",
+          "type": "contact_hero",
+          "props": {
+            "headline": "Let's create something great together!",
+            "show_email": true
+          }
+        },
+        {
+          "id": "37alhka",
+          "type": "contact_boxes",
+          "props": {
+            "location_text": "Egypt — working with clients across the Gulf and worldwide"
+          }
+        }
+      ]
+    }
+  }
 }
