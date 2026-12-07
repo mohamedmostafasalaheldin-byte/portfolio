@@ -300,7 +300,7 @@ function dp(path) {
   return null;
 }
 const blockLabel = (s) => (s.type === 'custom' ? s.name || 'Section' : (BLOCKS[s.type] || {}).label || s.type);
-const LBL = { stk_box: 'Text box (all projects)', stk_count: 'Counter (all projects)', stk_title: 'Project titles', stk_meta: 'Category & year', stk_tags: 'Tags', stk_btn: 'Button (all projects)', headline: 'Headline', subline: 'Sub-line', heading: 'Heading', body: 'Text', eyebrow: 'Small line', title: 'Title', quote: 'Quote', author: 'Name', role: 'Role', button_text: 'Button', text: 'Text', caption: 'Caption', number: 'Number', label: 'Label', company: 'Company', place: 'Place', years: 'Years', name: 'Name', summary: 'Summary', challenge: 'Challenge', idea: 'Idea', result: 'Result', client: 'Client', year: 'Year', location: 'City', email: 'Email', phone: 'Phone', cta: 'Footer headline' };
+const LBL = { stk_box: 'Title + image (all projects)', stk_count: 'Counter (all projects)', stk_title: 'Project titles', stk_sub: 'Subtitles (italic line)', stk_meta: 'Bottom bar', stk_tags: 'Tags', stk_btn: 'View project link', headline: 'Headline', subline: 'Sub-line', heading: 'Heading', body: 'Text', eyebrow: 'Small line', title: 'Title', quote: 'Quote', author: 'Name', role: 'Role', button_text: 'Button', text: 'Text', caption: 'Caption', number: 'Number', label: 'Label', company: 'Company', place: 'Place', years: 'Years', name: 'Name', summary: 'Summary', challenge: 'Challenge', idea: 'Idea', result: 'Result', client: 'Client', year: 'Year', location: 'City', email: 'Email', phone: 'Phone', cta: 'Footer headline' };
 const elName = (path) => { const last = String(path).split(/[:.]/).filter((x) => !/^\d+$/.test(x)).pop(); if (String(path).startsWith('site:header.nav_')) return 'Menu link'; if (String(path).startsWith('site:labels.')) return 'Label'; return LBL[last] || 'Text'; };
 function nameOf(sel) {
   if (!sel) return '';
@@ -826,17 +826,16 @@ function drawElement(p) {
     if (stk) {
       const bp = `${secBase()}.${secs().indexOf(b)}.props`;
       if (TAB === 'content') {
-        p.appendChild(note('<b>One style for every project</b>Whatever you change here applies to this text on all the projects in the stack, and can be different on desktop, tablet and mobile (use the device buttons).' + (['stk_title', 'stk_meta', 'stk_tags'].includes(stk) ? ' The words come from each project’s own settings.' : '')));
+        p.appendChild(note('<b>One style for every project</b>Whatever you change here applies to this text on all the projects in the stack, and can be different on desktop, tablet and mobile (use the device buttons).' + (['stk_title', 'stk_sub', 'stk_meta'].includes(stk) ? ' The words come from each project’s own settings (name, subtitle, category).' : '')));
         if (stk === 'stk_btn') p.appendChild(box(dText(bp + '.stack_button', 'Button text (empty = no button)', { redraw: true })));
         if (stk === 'stk_count') p.appendChild(box(dToggle(bp + '.stk_counter', 'Show the counter', { redraw: true })));
         if (stk === 'stk_tags') p.appendChild(box(dToggle(bp + '.show_tags', 'Show tags', { redraw: true })));
-        if (stk === 'stk_box') p.appendChild(box(dSelect(bp + '.stk_text', 'Quick position', [['bottom-left', 'Bottom left'], ['bottom-center', 'Bottom center'], ['center', 'Middle'], ['top-left', 'Top left']], { redraw: true }), el('<p class="help">For exact placement per device use the Style tab.</p>')));
+
         p.appendChild(box(btn('Edit the whole section →', () => select({ kind: 'sec', key: blockId }), 'small wide')));
       }
       if (TAB === 'style') {
         if (stk === 'stk_box') {
-          p.appendChild(grp('Position', true, cSeg(sk, 'posx', 'Horizontal', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']], { resp: 1 }), cSeg(sk, 'posy', 'Vertical', [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']], { resp: 1 }),
-            cNum(sk, 'ox', 'Nudge left / right', { resp: 1, min: -600, max: 600, unit: 'px', def: 0 }), cNum(sk, 'oy', 'Nudge up / down', { resp: 1, min: -600, max: 600, unit: 'px', def: 0 }), cNum(sk, 'maxw', 'Max width', { resp: 1, min: 0, max: 1600, unit: 'px' })));
+          p.appendChild(grp('Position', true, cNum(sk, 'ox', 'Nudge left / right', { resp: 1, min: -600, max: 600, unit: 'px', def: 0 }), cNum(sk, 'oy', 'Nudge up / down', { resp: 1, min: -600, max: 600, unit: 'px', def: 0 }), cNum(sk, 'maxw', 'Max width', { resp: 1, min: 0, max: 1600, unit: 'px' })));
           p.appendChild(grp('Spacing inside', true, cBox(sk, 'pd', 'Padding', { resp: 1 })));
           p.appendChild(grp('Text colour', false, cColor(sk, 'color', 'Colour for all the text')));
         } else {
@@ -928,6 +927,7 @@ function drawProject(p, i) {
   p.appendChild(grp('Project', true, dText(k + '.title', 'Project name', { redraw: false }),
     (() => { const c = el(`<div class="f"><label>Category</label><select>${pr.category ? '' : '<option value="">— choose —</option>'}${S.site.categories.map((c) => `<option ${c === pr.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ New category…</option></select></div>`); c.querySelector('select').onchange = (e) => { if (e.target.value === '__new') { const n = (prompt('New category name:') || '').trim(); if (n) { if (!S.site.categories.includes(n)) S.site.categories.push(n); pr.category = n; } changed({ label: 'New category', redraw: true }); return; } pr.category = e.target.value; changed({ label: 'Changed category' }); }; return c; })(),
     (() => { const t = el(`<div class="f"><label>Tags (comma separated)</label><input type="text" value="${esc((pr.tags || []).join(', '))}"></div>`); t.querySelector('input').oninput = (e) => { pr.tags = e.target.value.split(',').map((s) => s.trim()).filter(Boolean); changed({ label: 'Edited tags' }); }; return t; })(),
+    dText(k + '.tagline', 'Subtitle (italic line under the name on the Work page)', { placeholder: 'e.g. Ride · Capture · Share · Win' }),
     (() => { const r = el('<div class="row2"></div>'); r.appendChild(dText(k + '.client', 'Client')); r.appendChild(dText(k + '.year', 'Year')); return r; })(),
     dToggle(k + '.featured', 'Featured (shown in “featured” grids)', { redraw: true })));
   p.appendChild(grp('Project page', true, btn('Design this project’s page →', () => setPage('p:' + i), 'primary wide'), el('<div style="height:10px"></div>'),

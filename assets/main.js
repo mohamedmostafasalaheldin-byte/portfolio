@@ -173,24 +173,26 @@ const BLOCKS = {
   },
   work_grid: {
     label: 'Work grid with filters', group: 'Work', sdef: { desktop: { pt: 0, pb: 160 }, mobile: { pt: 0, pb: 90 } },
-    defaults: { layout: 'stack', fx: 'stack', fx_strength: 'normal', fx_dark: 'normal', stk_height: '100', stk_radius: '0', stk_text: 'bottom-left', stk_counter: true, columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
-    fields: [['layout', 'select', 'Layout', [['stack', 'Full-screen stack (scroll reveals the next)'], ['grid', 'Grid']]],
-      ['fx', 'select', 'Scroll effect (stack layout)', [['stack', 'Stack — shrinks and darkens'], ['cards', 'Card deck — pushed back like cards'], ['parallax', 'Parallax — slides up slower'], ['fade', 'Fade — dissolves away'], ['zoom', 'Zoom — next image zooms in'], ['tilt', '3D tilt — tips backwards'], ['blur', 'Blur — goes soft'], ['curtain', 'Curtain — next wipes up like a curtain'], ['none', 'None — just stacks']]],
-      ['fx_strength', 'select', 'Effect strength', [['soft', 'Soft'], ['normal', 'Normal'], ['strong', 'Strong']]],
-      ['fx_dark', 'select', 'Darken the one underneath', [['none', 'No'], ['light', 'A little'], ['normal', 'Normal'], ['strong', 'A lot']]],
-      ['stk_height', 'select', 'Height of each project', [['100', 'Full screen'], ['90', '90% of the screen'], ['80', '80% of the screen']]],
-      ['stk_radius', 'select', 'Rounded corners', [['0', 'None'], ['12', 'Small'], ['24', 'Medium'], ['40', 'Large']]],
-      ['stk_text', 'select', 'Text position', [['bottom-left', 'Bottom left'], ['bottom-center', 'Bottom center'], ['center', 'Middle'], ['top-left', 'Top left']]],
+    defaults: { layout: 'stack', fp_fx: 'wipe', fp_bg: 'auto', fp_size: 'normal', stk_counter: true, columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
+    fields: [['layout', 'select', 'Layout', [['stack', 'Showcase — one screen, scroll brings the next project'], ['grid', 'Grid']]],
+      ['fp_fx', 'select', 'How the next project comes in', [['wipe', 'Wipe up (like a curtain)'], ['slide', 'Slide up'], ['fade', 'Fade'], ['zoom', 'Fade + zoom']]],
+      ['fp_bg', 'select', 'Background', [['auto', 'Auto — blurred for tall images, sharp for wide'], ['blur', 'Always blurred'], ['sharp', 'Always sharp (darkened)'], ['color', 'Plain colour (project colour)']]],
+      ['fp_size', 'select', 'Image size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]],
       ['stk_counter', 'bool', 'Show the 01 / 09 counter'],
-      ['stack_button', 'text', 'Button text (empty = no button)'], ['columns', 'select', 'Per row (grid layout)', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
+      ['stack_button', 'text', 'Link text (empty = hide)'], ['columns', 'select', 'Per row (grid layout)', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
     render: (b, { site, projects }) => {
       const w = b.props, cats = orderedCats(site, projects);
       const card = (p) => `<a class="card" href="${projectUrl(p)}" data-cat="${esc(p.category)}">${media(p.cover, p.color, p.title)}<h3>${esc(p.title)}</h3>${w.show_tags && (p.tags || []).length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</a>`;
       const filters = w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
       if (w.layout !== 'grid') {
-        const se = (k) => ` data-e="block:${esc(b.id)}:${k}" data-noedit`;
-        const item = (p, i) => `<a class="card stk-i" href="${projectUrl(p)}" data-cat="${esc(p.category)}" style="z-index:${i + 1}"><div class="stk-bg" style="background:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : ''}</div><div class="stk-txt"${se('stk_box')}>${w.stk_counter !== false ? `<span class="stk-n"${se('stk_count')}>${String(i + 1).padStart(2, '0')} / ${String(projects.length).padStart(2, '0')}</span>` : ''}<h3${se('stk_title')}>${esc(p.title)}</h3><p${se('stk_meta')}>${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>${w.show_tags && (p.tags || []).length ? `<div class="tags"${se('stk_tags')}>${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${w.stack_button ? `<span class="stk-btn"${se('stk_btn')}>${esc(w.stack_button)} →</span>` : ''}</div></a>`;
-        return `${filters ? `<div class="bw">${filters}</div>` : ''}<div class="stk" data-fx="${esc(w.fx || 'stack')}" data-tx="${esc(w.stk_text || 'bottom-left')}" style="--fs:${{ soft: 0.5, normal: 1, strong: 1.7 }[w.fx_strength] || 1};--fd:${{ none: 0, light: 0.3, normal: 0.6, strong: 0.85 }[w.fx_dark] ?? 0.6};--sh:${+w.stk_height || 100};--sr:${+w.stk_radius || 0}px">${projects.map(item).join('')}</div>`;
+        useFont('Instrument Serif');
+        const se = (k) => ` data-e="block:${esc(b.id)}:${k}" data-noedit`, n = projects.length, pad = (x) => String(x).padStart(2, '0');
+        const scene = (p, i) => `<article class="fp-sc" data-cat="${esc(p.category)}" style="z-index:${i + 1}${i ? ';clip-path:inset(100% 0 0 0);visibility:hidden' : ''}">
+          ${p.cover && w.fp_bg !== 'color' ? `<img class="fp-bg${w.fp_bg === 'blur' ? ' soft' : ''}" src="${esc(u(p.cover))}" alt=""${i > 1 ? ' loading="lazy"' : ''}>` : `<div class="fp-bg" style="background:${esc(p.color || '#1F2326')};filter:none"></div>`}
+          <div class="fp-in"${se('stk_box')}><h3 class="fp-t"><a href="${projectUrl(p)}"><span class="hl-a"${se('stk_title')}>${esc(p.title)}</span>${p.tagline ? `<span class="hl-b"${se('stk_sub')}>${esc(p.tagline)}</span>` : ''}</a></h3>
+          <a class="fp-c" href="${projectUrl(p)}" style="--bgc:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : '<span class="fp-ph"></span>'}</a></div>
+          <div class="fp-m"${se('stk_meta')}><span>${esc(p.category || '')}</span>${w.stack_button ? `<a href="${projectUrl(p)}"${se('stk_btn')}>${esc(w.stack_button)} →</a>` : '<span></span>'}${w.stk_counter !== false ? `<span class="fp-n"${se('stk_count')}>${pad(i + 1)} / ${pad(n)}</span>` : '<span></span>'}</div></article>`;
+        return `${filters ? `<div class="bw">${filters}</div>` : ''}<section class="fp" data-fx="${esc(w.fp_fx || 'wipe')}" data-bg="${esc(w.fp_bg || 'auto')}" data-size="${esc(w.fp_size || 'normal')}" style="--n:${n}"><div class="fp-st">${projects.map(scene).join('')}</div></section>`;
       }
       return `<div class="bw">${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div></div>`;
@@ -568,20 +570,34 @@ const aio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isInterse
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.06 });
 
 let stkOn = false;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
 function stackFx() {
-  const items = [...document.querySelectorAll('.stk-i')].filter((x) => x.style.display !== 'none');
-  items.forEach((it, i) => {
-    const next = items[i + 1], h = it.offsetHeight || innerHeight; let k = 0;
-    if (next) { const t = next.getBoundingClientRect().top - (innerHeight - h); k = Math.min(1, Math.max(0, 1 - t / h)); }
-    const e = Math.min(1, Math.max(0, 1 - (it.getBoundingClientRect().top - (innerHeight - h)) / h));
-    it.style.setProperty('--k', k.toFixed(3)); it.style.setProperty('--e', e.toFixed(3));
+  document.querySelectorAll('.fp').forEach((sec) => {
+    const all = [...sec.querySelectorAll('.fp-sc')], on = all.filter((x) => !x.classList.contains('off')), fx = sec.dataset.fx, vh = innerHeight;
+    sec.style.setProperty('--n', Math.max(1, on.length));
+    const t = -sec.getBoundingClientRect().top / vh;
+    on.forEach((sc, i) => {
+      const n = sc.querySelector('.fp-n'); if (n) n.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(on.length).padStart(2, '0');
+      sc.style.zIndex = i + 1;
+      const inn = sc.querySelector('.fp-in');
+      if (!i) { sc.style.clipPath = 'none'; sc.style.visibility = 'visible'; sc.style.opacity = 1; sc.style.transform = 'none'; inn.style.transform = 'none'; return; }
+      const p = clamp01(t - (i - 1)), q = 1 - p;
+      sc.style.visibility = p > 0 ? 'visible' : 'hidden';
+      sc.style.clipPath = fx === 'wipe' ? `inset(${(q * 100).toFixed(2)}% 0 0 0)` : 'none';
+      sc.style.transform = fx === 'slide' ? `translateY(${(q * 100).toFixed(2)}%)` : fx === 'zoom' ? `scale(${(1 + q * 0.08).toFixed(4)})` : 'none';
+      sc.style.opacity = fx === 'fade' || fx === 'zoom' ? p.toFixed(3) : 1;
+      inn.style.transform = fx === 'wipe' || fx === 'fade' ? `translateY(${(q * 7).toFixed(2)}vh)` : 'none';
+    });
   });
 }
+function fpSoft() { document.querySelectorAll('.fp[data-bg=auto] img.fp-bg').forEach((im) => { const go = () => im.classList.toggle('soft', im.naturalHeight > im.naturalWidth * 0.95); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); }); }
 function wire(site) {
-  if (document.querySelector('.stk')) { stackFx(); if (!stkOn) { stkOn = true; let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; stackFx(); }); }; addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); } }
+  if (document.querySelector('.fp')) { fpSoft(); stackFx(); if (!stkOn) { stkOn = true; let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; stackFx(); }); }; addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); } }
   document.querySelectorAll('.filters button').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.card').forEach((c) => { c.style.display = b.dataset.f === '*' || c.dataset.cat === b.dataset.f ? '' : 'none';  if (document.querySelector('.stk')) stackFx();});
+    document.querySelectorAll('.card').forEach((c) => { c.style.display = b.dataset.f === '*' || c.dataset.cat === b.dataset.f ? '' : 'none'; });
+      document.querySelectorAll('.fp-sc').forEach((c) => c.classList.toggle('off', !(b.dataset.f === '*' || c.dataset.cat === b.dataset.f)));
+      const fp = document.querySelector('.fp'); if (fp) { stackFx(); const y = fp.getBoundingClientRect().top + scrollY; if (scrollY > y) scrollTo({ top: y - 90 }); stackFx(); }
   }));
   if (!EDIT && !reduce) document.querySelectorAll('.wcount b[data-to]').forEach((b) => cio.observe(b));
   const ST = site.styles || {};
