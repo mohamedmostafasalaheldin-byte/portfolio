@@ -295,7 +295,8 @@
             "card_style": "plain",
             "show_filters": true,
             "show_tags": true,
-            "stack_button": "View project"
+            "stack_button": "View project",
+            "fp_bg": "auto"
           }
         }
       ]
