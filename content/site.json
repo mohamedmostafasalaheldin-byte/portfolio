@@ -284,8 +284,8 @@
           "props": {
             "layout": "stack",
             "fx": "tilt",
-            "fx_strength": "normal",
-            "fx_dark": "normal",
+            "fx_strength": "soft",
+            "fx_dark": "none",
             "stk_height": "100",
             "stk_radius": "0",
             "stk_text": "top-left",
