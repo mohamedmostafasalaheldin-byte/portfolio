@@ -278,8 +278,8 @@
           "type": "work_grid",
           "props": {
             "layout": "stack",
-            "fx": "none",
-            "fx_strength": "normal",
+            "fx": "parallax",
+            "fx_strength": "soft",
             "fx_dark": "normal",
             "stk_height": "100",
             "stk_radius": "0",
