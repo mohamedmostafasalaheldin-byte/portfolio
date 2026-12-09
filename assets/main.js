@@ -172,9 +172,9 @@ const BLOCKS = {
     defaults: { word: 'Mohamed Mostafa', mark: '®', left: 'Senior graphic designer with over a decade of experience in branding, typography and visual design.', tag: 'Graphic designer', small: 'Branding · Visuals · Social media · Typography', images: [] },
     fields: [['word', 'text', 'Big name'], ['mark', 'text', 'Small mark after it (e.g. ®, or empty)'], ['left', 'textarea', 'Text bottom left'], ['tag', 'text', 'Label bottom right'], ['small', 'text', 'Small line under the label'], ['images', 'images', 'The 3 pictures (empty = from your featured projects)']],
     render: (b, { site, projects }) => {
-      const w = b.props, pool = (w.images || []).filter(Boolean);
-      if (pool.length < 3) projects.filter((p) => p.featured !== false && p.cover).concat(projects.filter((p) => p.cover)).forEach((p) => { if (pool.length < 3 && !pool.includes(p.cover)) pool.push(p.cover); });
-      const caps = pool.slice(0, 3).map((g, i) => `<span class="nh-cap nh-c${i + 1}"><img src="${esc(u(g))}" alt=""></span>`).join('');
+      const w = b.props, pool = (w.images || []).map((g, i) => [g, P(b, 'images.' + i)]).filter((x) => x[0]);
+      if (pool.length < 3) projects.filter((p) => p.featured !== false && p.cover).concat(projects.filter((p) => p.cover)).forEach((p) => { if (pool.length < 3 && !pool.some((x) => x[0] === p.cover)) pool.push([p.cover, 'project:' + p.slug + ':cover']); });
+      const caps = pool.slice(0, 3).map(([g, path], i) => `<span class="nh-cap nh-c${i + 1}"><img src="${esc(u(g))}" alt=""${ia(path)}></span>`).join('');
       return `<div class="nh"><div class="nh-big"><h1 class="nh-word"><span${ea(P(b, 'word'))}>${EDIT ? esc(w.word) : String(w.word || '').trim().split(/\s+/).map((x) => `<span class="nh-w">${esc(x)}</span>`).join(' ')}</span>${w.mark ? `<sup${ea(P(b, 'mark'))}>${esc(w.mark)}</sup>` : ''}</h1><div class="nh-caps" aria-hidden="true">${caps}</div></div>
         <div class="nh-low"><p class="nh-left"${ea(P(b, 'left'))}>${esc(w.left)}</p><div class="nh-right"><p class="nh-tag"><i></i><span${ea(P(b, 'tag'))}>${esc(w.tag)}</span></p><p class="nh-small"${ea(P(b, 'small'))}>${esc(w.small)}</p></div></div></div>`;
     }
@@ -205,17 +205,25 @@ const BLOCKS = {
   },
   project_cards: {
     label: 'Our projects — big cards that stack as you scroll', group: 'Home',
-    defaults: { a: 'our', b: 'projects', mark: '®', button: 'Start your project', link: 'contact.html', source: 'featured', limit: '5', more_text: 'All work', more_link: 'work.html', layout: 'showcase', fp_fx: 'wipe', fp_bg: 'auto', fp_size: 'normal', inset: true },
+    defaults: { a: 'our', b: 'projects', mark: '®', button: 'Start your project', link: 'contact.html', source: 'featured', picked: [], limit: '5', more_text: 'All work', more_link: 'work.html', layout: 'showcase', fp_fx: 'wipe', fp_bg: 'auto', fp_size: 'normal', inset: true, fp_show_title: true, fp_show_sub: true, fp_show_meta: true, fp_show_link: true, stk_counter: true, fp_title: 'normal', fp_dark: '', fp_blur: '', fp_card_radius: '0', fp_radius: '', fp_side: '' },
     fields: [['a', 'text', 'Title — before the picture'], ['b', 'text', 'Title — after the picture'], ['mark', 'text', 'Small mark (e.g. ®)'], ['button', 'text', 'Button text'], ['link', 'text', 'Button goes to'],
-      ['source', 'select', 'Which projects', [['featured', 'Featured only'], ['all', 'All projects']]], ['limit', 'select', 'How many (0 = all)', ['0', '3', '4', '5', '6', '8']], ['more_text', 'text', 'Link after the cards (empty = none)'], ['more_link', 'text', 'That link goes to'],
-      ['layout', 'select', 'Layout', [['showcase', 'Like the Work page (one screen, the next wipes up)'], ['cards', 'Big cards that stack']]], ['inset', 'bool', 'Space at the sides (Work-page layout)'],
-      ['fp_fx', 'select', 'How the next project comes in', [['wipe', 'Wipe up (like a curtain)'], ['side', 'Slide sideways'], ['slide', 'Slide up'], ['fade', 'Fade'], ['zoom', 'Fade + zoom']]], ['fp_size', 'select', 'Image size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]]],
+      ['source', 'select', 'Which projects', [['featured', 'Featured only'], ['all', 'All projects'], ['picked', 'Only the ones I pick']]], ['limit', 'select', 'How many (0 = all)', ['0', '3', '4', '5', '6', '8']], ['more_text', 'text', 'Link after the cards (empty = none)'], ['more_link', 'text', 'That link goes to'],
+      ['layout', 'select', 'Layout', [['showcase', 'Like the Work page (one screen, the next wipes up)'], ['cards', 'Big cards that stack']]], ['inset', 'bool', 'Space at the sides (Work-page layout)'], ['picked', 'projects', 'Pick projects (when “Which projects” = Only the ones I pick)'],
+      ['fp_fx', 'select', 'How the next project comes in', [['wipe', 'Wipe up (like a curtain)'], ['side', 'Slide sideways'], ['slide', 'Slide up'], ['fade', 'Fade'], ['zoom', 'Fade + zoom']]], ['fp_size', 'select', 'Image size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]],
+      ['fp_show_title', 'bool', 'Show the project name'], ['fp_show_sub', 'bool', 'Show the subtitle'], ['fp_show_meta', 'bool', 'Show the bottom bar'], ['fp_show_link', 'bool', 'Show “View project”'], ['stk_counter', 'bool', 'Show the 01 / 05 counter'],
+      ['fp_title', 'select', 'Name size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']]],
+      ['fp_bg', 'select', 'Background', [['auto', 'Auto'], ['blur', 'Always blurred'], ['sharp', 'Always sharp'], ['color', 'Plain colour']]],
+      ['fp_dark', 'select', 'Background darkness', [['', 'Default'], ['.8', 'Light'], ['.6', 'Medium'], ['.4', 'Dark'], ['.25', 'Very dark']]],
+      ['fp_blur', 'select', 'Background blur', [['', 'Auto'], ['0', 'None'], ['8', 'A little'], ['16', 'Normal'], ['30', 'A lot']]],
+      ['fp_card_radius', 'select', 'Picture corners', [['0', 'Square'], ['8', 'Small'], ['16', 'Medium'], ['28', 'Large']]],
+      ['fp_radius', 'select', 'Frame corners', [['', 'Default'], ['0', 'Square'], ['10', 'Small'], ['20', 'Medium'], ['36', 'Large']]],
+      ['fp_side', 'select', 'Space at the sides', [['', 'Default'], ['12', 'Small'], ['48', 'Medium'], ['96', 'Large']]]],
     render: (b, { site, projects }) => {
-      const w = b.props; let list = w.source === 'featured' ? projects.filter((p) => p.featured !== false) : projects.slice(); if (+w.limit) list = list.slice(0, +w.limit);
+      const w = b.props; if (w.source === 'picked') projects = (w.picked || []).map((sl) => projects.find((p) => p.slug === sl)).filter(Boolean); let list = w.source === 'featured' ? projects.filter((p) => p.featured !== false) : projects.slice(); if (+w.limit) list = list.slice(0, +w.limit);
       const pill = (list.find((p) => p.cover) || {}).cover;
       const card = (p, i) => `<a class="pc" href="${projectUrl(p)}" style="--i:${i};z-index:${i + 1}"><div class="pc-in" style="background:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : ''}<div class="pc-txt"><h3>${esc(p.title)}</h3><ul>${[p.category, ...(p.tags || [])].filter(Boolean).slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div><span class="pc-go" aria-hidden="true">↗</span></div></a>`;
       return `<div class="bw pch"><h2 class="pch-t"><span${ea(P(b, 'a'))}>${esc(w.a)}</span>${pill ? `<span class="pch-pill"><img src="${esc(u(pill))}" alt=""></span>` : ''}<span${ea(P(b, 'b'))}>${esc(w.b)}</span>${w.mark ? `<sup>${esc(w.mark)}</sup>` : ''}</h2>${w.button ? `<a class="pch-btn" href="${esc(url(w.link || 'contact.html'))}"${ea(P(b, 'button'))}>${esc(w.button)}</a>` : ''}</div>
-        ${w.layout === 'cards' ? `<div class="bw pcs">${list.map(card).join('')}</div>` : BLOCKS.work_grid.render({ id: b.id, props: { ...BLOCKS.work_grid.defaults, source: w.source, limit: w.limit, show_filters: false, layout: 'stack', fp_fx: w.fp_fx || 'wipe', fp_bg: w.fp_bg || 'auto', fp_size: w.fp_size || 'normal', stack_button: 'View project', more_text: '', inset: w.inset !== false } }, { site, projects })}${w.more_text ? `<div class="bw fp-more"><a href="${esc(url(w.more_link || 'work.html'))}"${ea(P(b, 'more_text'))}>${esc(w.more_text)} →</a></div>` : ''}`;
+        ${w.layout === 'cards' ? `<div class="bw pcs">${list.map(card).join('')}</div>` : BLOCKS.work_grid.render({ id: b.id, props: { ...BLOCKS.work_grid.defaults, ...Object.fromEntries(Object.entries(w).filter(([k]) => k.startsWith('fp_') || k === 'stk_counter')), source: w.source, picked: w.picked || [], limit: w.limit, show_filters: false, layout: 'stack', fp_fx: w.fp_fx || 'wipe', fp_bg: w.fp_bg || 'auto', fp_size: w.fp_size || 'normal', stack_button: 'View project', more_text: '', inset: w.inset !== false } }, { site, projects })}${w.more_text ? `<div class="bw fp-more"><a href="${esc(url(w.more_link || 'work.html'))}"${ea(P(b, 'more_text'))}>${esc(w.more_text)} →</a></div>` : ''}`;
     }
   },
   plus_hero: {
@@ -321,18 +329,26 @@ const BLOCKS = {
   },
   work_grid: {
     label: 'Work grid with filters', group: 'Work', sdef: { desktop: { pt: 0, pb: 160 }, mobile: { pt: 0, pb: 90 } },
-    defaults: { source: 'all', limit: '0', more_text: '', more_link: 'work.html', layout: 'stack', fp_fx: 'wipe', fp_bg: 'auto', fp_size: 'normal', stk_counter: true, columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
-    fields: [['source', 'select', 'Which projects', [['all', 'All projects'], ['featured', 'Featured only']]], ['limit', 'select', 'How many (0 = all)', ['0', '3', '4', '5', '6', '8']],
+    defaults: { source: 'all', picked: [], limit: '0', more_text: '', more_link: 'work.html', fp_radius: '', fp_side: '', fp_dark: '', fp_blur: '', fp_card_radius: '0', fp_title: 'normal', fp_show_title: true, fp_show_sub: true, fp_show_meta: true, fp_show_link: true, layout: 'stack', fp_fx: 'wipe', fp_bg: 'auto', fp_size: 'normal', stk_counter: true, columns: '2', card_ratio: '16/9', card_style: 'card', show_filters: true, show_tags: true, stack_button: 'View project' },
+    fields: [['source', 'select', 'Which projects', [['all', 'All projects'], ['featured', 'Featured only'], ['picked', 'Only the ones I pick']]], ['picked', 'projects', 'Pick projects (and their order)'], ['limit', 'select', 'How many (0 = all)', ['0', '3', '4', '5', '6', '8']],
       ['more_text', 'text', 'Link after the projects (empty = none), e.g. All work'], ['more_link', 'text', 'That link goes to'],
       ['layout', 'select', 'Layout', [['stack', 'Showcase — one screen, scroll brings the next project'], ['grid', 'Grid']]],
       ['fp_fx', 'select', 'How the next project comes in', [['wipe', 'Wipe up (like a curtain)'], ['side', 'Slide sideways (like a slider)'], ['slide', 'Slide up'], ['fade', 'Fade'], ['zoom', 'Fade + zoom']]],
       ['fp_bg', 'select', 'Background', [['auto', 'Auto — blurred for tall images, sharp for wide'], ['blur', 'Always blurred'], ['sharp', 'Always sharp (darkened)'], ['color', 'Plain colour (project colour)']]],
       ['fp_size', 'select', 'Image size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]],
       ['stk_counter', 'bool', 'Show the 01 / 09 counter'],
+      ['fp_show_title', 'bool', 'Show the project name'], ['fp_show_sub', 'bool', 'Show the subtitle'], ['fp_show_meta', 'bool', 'Show the bottom bar'], ['fp_show_link', 'bool', 'Show “View project”'],
+      ['fp_title', 'select', 'Name size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']]],
+      ['fp_dark', 'select', 'Background darkness', [['', 'Default'], ['.8', 'Light'], ['.6', 'Medium'], ['.4', 'Dark'], ['.25', 'Very dark']]],
+      ['fp_blur', 'select', 'Background blur', [['', 'Auto'], ['0', 'None'], ['8', 'A little'], ['16', 'Normal'], ['30', 'A lot']]],
+      ['fp_card_radius', 'select', 'Picture corners', [['0', 'Square'], ['8', 'Small'], ['16', 'Medium'], ['28', 'Large']]],
+      ['fp_radius', 'select', 'Frame corners (when there is space at the sides)', [['', 'Default'], ['0', 'Square'], ['10', 'Small'], ['20', 'Medium'], ['36', 'Large']]],
+      ['fp_side', 'select', 'Space at the sides', [['', 'Default'], ['12', 'Small'], ['48', 'Medium'], ['96', 'Large']]],
       ['stack_button', 'text', 'Link text (empty = hide)'], ['columns', 'select', 'Per row (grid layout)', ['1', '2', '3']], ['card_ratio', 'select', 'Image shape', ['16/9', '4/3', '1/1', '4/5', '3/4']], ['card_style', 'select', 'Card style', ['card', 'plain']], ['show_filters', 'bool', 'Show category filter buttons'], ['show_tags', 'bool', 'Show tags under project names']],
     render: (b, { site, projects }) => {
       const w = b.props;
       if (w.source === 'featured') projects = projects.filter((p) => p.featured !== false);
+      if (w.source === 'picked') projects = (w.picked || []).map((sl) => projects.find((p) => p.slug === sl)).filter(Boolean);
       if (+w.limit) projects = projects.slice(0, +w.limit);
       const cats = orderedCats(site, projects);
       const more = w.more_text ? `<div class="bw fp-more"><a href="${esc(url(w.more_link || 'work.html'))}"${ea(P(b, 'more_text'))}>${esc(w.more_text)} →</a></div>` : '';
@@ -342,11 +358,11 @@ const BLOCKS = {
         useFont('Instrument Serif');
         const se = (k) => ` data-e="block:${esc(b.id)}:${k}" data-noedit`, n = projects.length, pad = (x) => String(x).padStart(2, '0');
         const scene = (p, i) => `<article class="fp-sc" data-cat="${esc(p.category)}" style="z-index:${i + 1}${i ? ';clip-path:inset(100% 0 0 0);visibility:hidden' : ''}">
-          ${p.cover && w.fp_bg !== 'color' ? `<img class="fp-bg${w.fp_bg === 'blur' ? ' soft' : ''}" src="${esc(u(p.cover))}" alt=""${i > 1 ? ' loading="lazy"' : ''}>` : `<div class="fp-bg" style="background:${esc(p.color || '#1F2326')};filter:none"></div>`}
+          ${p.cover && w.fp_bg !== 'color' ? `<img class="fp-bg${w.fp_bg === 'blur' ? ' soft' : ''}" src="${esc(u(p.cover))}" alt=""${i > 1 ? ' loading="lazy"' : ''}${ia('project:' + p.slug + ':cover')}>` : `<div class="fp-bg" style="background:${esc(p.color || '#1F2326')};filter:none"></div>`}
           <div class="fp-in"${se('stk_box')}><h3 class="fp-t"><a href="${projectUrl(p)}"><span class="hl-a"${se('stk_title')}>${esc(p.title)}</span>${p.tagline ? `<span class="hl-b"${se('stk_sub')}>${esc(p.tagline)}</span>` : ''}</a></h3>
-          <a class="fp-c" href="${projectUrl(p)}" style="--bgc:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : '<span class="fp-ph"></span>'}</a></div>
+          <a class="fp-c" href="${projectUrl(p)}" style="--bgc:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}${ia('project:' + p.slug + ':cover')}>` : '<span class="fp-ph"></span>'}</a></div>
           <div class="fp-m"${se('stk_meta')}><span>${esc(p.category || '')}</span>${w.stack_button ? `<a href="${projectUrl(p)}"${se('stk_btn')}>${esc(w.stack_button)} →</a>` : '<span></span>'}${w.stk_counter !== false ? `<span class="fp-n"${se('stk_count')}>${pad(i + 1)} / ${pad(n)}</span>` : '<span></span>'}</div></article>`;
-        return `${filters ? `<div class="bw">${filters}</div>` : ''}<section class="fp${w.inset ? ' inset' : ''}" data-fx="${esc(w.fp_fx || 'wipe')}" data-bg="${esc(w.fp_bg || 'auto')}" data-size="${esc(w.fp_size || 'normal')}" style="--n:${n}"><div class="fp-st">${projects.map(scene).join('')}</div></section>${more}`;
+        return `${filters ? `<div class="bw">${filters}</div>` : ''}<section class="fp${w.inset ? ' inset' : ''}${w.fp_show_title === false ? ' no-title' : ''}${w.fp_show_sub === false ? ' no-sub' : ''}${w.fp_show_meta === false ? ' no-meta' : ''}${w.fp_show_link === false ? ' no-link' : ''}" data-fx="${esc(w.fp_fx || 'wipe')}" data-bg="${esc(w.fp_bg || 'auto')}" data-size="${esc(w.fp_size || 'normal')}" data-ts="${esc(w.fp_title || 'normal')}" style="--n:${n}${w.fp_dark ? ';--br:' + (+w.fp_dark) : ''}${w.fp_blur !== '' && w.fp_blur != null ? ';--bl:' + (+w.fp_blur) + 'px' : ''};--cr:${+w.fp_card_radius || 0}px${w.fp_radius !== '' && w.fp_radius != null ? ';--fr:' + (+w.fp_radius) + 'px' : ''}${w.fp_side ? ';--fs:' + (+w.fp_side) + 'px' : ''}"><div class="fp-st">${projects.map(scene).join('')}</div></section>${more}`;
       }
       return `<div class="bw">${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div></div>`;
@@ -582,6 +598,9 @@ function decl(st, k) {
   if (st.posx) { const j = { left: 'start', center: 'center', right: 'end' }[st.posx] || 'start'; d.push(`justify-items:${j}!important;text-align:${cv(st.posx)}!important`); }
   if (st.ox !== '' && st.ox != null && !isNaN(+st.ox) || st.oy !== '' && st.oy != null && !isNaN(+st.oy)) d.push(`translate:${+st.ox || 0}px ${+st.oy || 0}px`);
   if (px(st.minh)) d.push('min-height:' + px(st.minh));
+  if (st.fit) d.push('object-fit:' + cv(st.fit));
+  if (st.opos) d.push('object-position:' + cv(st.opos));
+  if (px(st.h)) d.push('height:' + px(st.h));
   ['mg', 'pd'].forEach((bx) => { const o = st[bx]; if (o && typeof o === 'object') ['t', 'r', 'b', 'l'].forEach((s, i) => { if (px(o[s])) d.push(`${bx === 'mg' ? 'margin' : 'padding'}-${['top', 'right', 'bottom', 'left'][i]}:${px(o[s])}`); }); });
   const bg = st.bg;
   if (bg && bg.type) {
@@ -954,16 +973,23 @@ function editor() {
   const SKIP = /^(HTML|BODY|MAIN|SCRIPT|STYLE|BR)$/;
   /* the exact thing under the mouse: a named element if there is one, otherwise any element inside a section */
   function deep(t) {
-    const named = t.closest('[data-w],[data-e]'), root = t.closest('[data-block],[data-zone]');
-    if (named || !root || t === root || SKIP.test(t.tagName) || t.closest('.ed-box,.ed-bar,.ed-add,.ed-drop')) return null;
-    let el = t; if (el.tagName === 'I' && !el.textContent.trim() && el.parentElement !== root) el = el.parentElement;
+    if (t.tagName === 'IMG' && !t.closest('[data-w]')) return xOf(t);
+    const named = t.closest('[data-w],[data-e]');
+    if (named) return null;
+    let el = t; if (el.tagName === 'I' && !el.textContent.trim() && el.parentElement && !el.parentElement.matches('[data-block],[data-zone]')) el = el.parentElement;
+    return xOf(el);
+  }
+  function xOf(el) {
+    const root = el.closest('[data-block],[data-zone]');
+    if (!root || el === root || SKIP.test(el.tagName) || el.closest('.ed-box,.ed-bar,.ed-add,.ed-drop,.ed-menu')) return null;
     const steps = []; let n = el;
     while (n && n !== root) { const i = [...n.parentElement.children].indexOf(n) + 1; steps.unshift(`${n.tagName.toLowerCase()}:nth-child(${i})`); n = n.parentElement; }
     if (!n || steps.length > 9) return null;
     const rk = root.dataset.block ? 'sec:' + root.dataset.block : 'zone:' + root.dataset.zone;
     const im = el.closest('[data-img]'), txt = (el.tagName === 'IMG' ? '' : el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30);
-    const kindName = /^H\d$/.test(el.tagName) ? 'Heading' : el.tagName === 'IMG' ? 'Picture' : el.tagName === 'A' ? 'Link' : el.tagName === 'P' ? 'Text' : el.tagName === 'LI' ? 'List item' : txt ? 'Text' : 'Box';
-    return { kind: 'x', key: rk + '|' + steps.join(' > '), label: kindName + (txt ? ' · ' + txt : ''), img: im ? im.dataset.img : '', el };
+    const grp = el.children.length > 0 && /^(DIV|UL|OL|NAV|SECTION|ARTICLE|FIGURE)$/.test(el.tagName);
+    const kindName = grp ? 'Group' : /^H\d$/.test(el.tagName) ? 'Heading' : el.tagName === 'IMG' ? 'Picture' : el.tagName === 'A' ? 'Link' : el.tagName === 'P' ? 'Text' : el.tagName === 'LI' ? 'List item' : txt ? 'Text' : 'Box';
+    return { kind: 'x', key: rk + '|' + steps.join(' > '), label: kindName + (txt && !grp ? ' · ' + txt : ''), img: im ? im.dataset.img : '', el };
   }
   const nameOf = (s) => s.kind === 'x' ? s.label : host.name(s);
   const find = (s) => s && (s.kind === 'x' ? document.querySelector(xSel(s.key)) : document.querySelector(s.kind === 'w' ? `[data-w="${CSS.escape(s.key)}"]` : s.kind === 'el' ? `[data-e="${CSS.escape(s.key)}"]` : s.kind === 'sec' ? `[data-block="${CSS.escape(s.key)}"]` : `[data-zone="${CSS.escape(s.key)}"]`));
@@ -995,7 +1021,7 @@ function editor() {
   addB.addEventListener('click', (e) => { e.stopPropagation(); if (hoverSec) host.action('add', hoverSec.dataset.block); });
   /* click = select; links never navigate here */
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.ed-bar,.ed-add')) return;
+    if (e.target.closest('.ed-bar,.ed-add,.ed-menu')) return;
     if (EDITING && EDITING.contains(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     const a = e.target.closest('a[href]');
@@ -1005,6 +1031,33 @@ function editor() {
     const el = e.target.closest(PICK); if (!el) return;
     SEL = kindOf(el); refresh(); host.select(SEL, PAGE === 'project' && CUR ? CUR.slug : null);
   }, true);
+  /* right-click: the layers under the mouse + quick actions */
+  const menu = mk('ed-menu'); menu.style.display = 'none';
+  const closeMenu = () => (menu.style.display = 'none');
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.ed-menu')) return;
+    e.preventDefault(); const layers = []; let n = e.target;
+    while (n && n !== document.body) {
+      let sl = null;
+      if (n.dataset && (n.dataset.w || n.dataset.e || n.dataset.block || n.dataset.zone)) sl = kindOf(n); else { const x = xOf(n); if (x) sl = { kind: 'x', key: x.key, label: x.label, img: x.img }; }
+      if (sl && !layers.some((l) => l.sel.kind === sl.kind && l.sel.key === sl.key)) layers.push({ sel: sl, el: n });
+      if (n.dataset && (n.dataset.block || n.dataset.zone)) break; n = n.parentElement;
+    }
+    if (!layers.length) return;
+    const sec = e.target.closest('[data-block]'), top = layers[0];
+    menu.innerHTML = `<p>Layers</p>${layers.map((l, i) => `<button data-i="${i}" style="padding-left:${10 + Math.min(i, 6) * 0}px">${'›'.repeat(0)}${esc(nameOf(l.sel))}</button>`).join('')}<hr><button data-a="hide">Hide this</button><button data-a="copy">Copy style</button><button data-a="paste">Paste style</button>${sec ? `<hr><button data-a="up">Move section up</button><button data-a="down">Move section down</button><button data-a="dup">Duplicate section</button><button data-a="shide">Hide section</button><button data-a="del" class="dg">Delete section</button>` : ''}`;
+    menu.style.display = 'block'; const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    Object.assign(menu.style, { left: Math.min(e.clientX, innerWidth - mw - 8) + 'px', top: Math.min(e.clientY, innerHeight - mh - 8) + 'px' });
+    menu.onclick = (ev) => {
+      const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); closeMenu();
+      if (b.dataset.i) { const l = layers[+b.dataset.i]; SEL = l.sel; refresh(); host.select(SEL, PAGE === 'project' && CUR ? CUR.slug : null); return; }
+      const a = b.dataset.a;
+      if (a === 'hide') host.hide(top.sel); else if (a === 'copy') host.copyStyle(top.sel); else if (a === 'paste') host.pasteStyle(top.sel);
+      else if (sec) host.action(a === 'shide' ? 'hide' : a, sec.dataset.block);
+    };
+  }, true);
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('.ed-menu')) closeMenu(); }, true);
+  addEventListener('scroll', closeMenu, { passive: true });
   /* double-click: type on the page, or pick an image */
   const html2md = (n) => { let o = ''; n.childNodes.forEach((c) => { if (c.nodeType === 3) { o += c.nodeValue; return; } if (c.nodeType !== 1) return; const t = c.tagName, i = html2md(c);
     if (t === 'B' || t === 'STRONG') o += i.trim() ? `**${i}**` : i; else if (t === 'I' || t === 'EM') o += i.trim() ? `*${i}*` : i; else if (t === 'A') o += `[${i}](${c.getAttribute('href') || ''})`; else if (t === 'BR') o += '\n';

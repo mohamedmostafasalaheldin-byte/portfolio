@@ -229,7 +229,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
     </footer>
   </aside>
   <main class="canvas">
-    <div class="cbar"><span class="state" id="state">…</span><select id="pageSel" title="Page you are editing" style="width:auto;max-width:260px;padding:4px 8px;font-size:12px"></select><span id="devlabel">Desktop</span><span class="hint">Click to select · double-click to type · Ctrl+click a link to open that page</span></div>
+    <div class="cbar"><span class="state" id="state">…</span><select id="pageSel" title="Page you are editing" style="width:auto;max-width:260px;padding:4px 8px;font-size:12px"></select><span id="devlabel">Desktop</span><span class="hint">Click anything to edit · right-click for layers · double-click to type</span></div>
     <div class="fw"><iframe id="pv" title="Live preview"></iframe></div>
   </main>
 </div>
@@ -462,6 +462,9 @@ window.__pf = {
   action: (act, id) => secAction(act, id),
   drop: (data, to) => handleDrop(data, to),
   widget: (act, id) => wAction(act, id),
+  hide(sel) { if (sel.kind === 'sec') { secAction('hide', sel.key); return; } const k = skOf(sel); if (!k) return; sSetRaw(k, 'hide', { d: true, t: true, m: true }); changed({ label: 'Hid ' + nameOf(sel), redraw: true }); toast('Hidden — find it in Navigator → Hidden items to show it again'); },
+  copyStyle(sel) { const k = skOf(sel); CLIP = k && ST()[k] ? clone(ST()[k]) : {}; toast(CLIP && Object.keys(CLIP).length ? 'Style copied' : 'This has no custom style yet'); },
+  pasteStyle(sel) { const k = skOf(sel); if (!k || !CLIP) return toast('Copy a style first'); ST()[k] = clone(CLIP); changed({ label: 'Pasted style', redraw: true }); },
   goto(href) { const v = pageFromHref(href); if (v == null) return false; setPage(v); return true; },
   text(path, v) { const p = dp(path); if (!p) return; setP(S, p, v); changed({ label: 'Typed on the page', noPush: true }); document.querySelectorAll(`[data-path="${CSS.escape(p)}"]`).forEach((i) => { if (document.activeElement !== i) i.value = v; }); },
   textDone() { if (recT) { clearTimeout(recT); record(); } },
@@ -473,6 +476,9 @@ function pageFromHref(href) {
   if (m[1] === 'project') { const i = S.projects.findIndex((p) => p.slug === decodeURIComponent(m[2] || '')); return i > -1 ? 'p:' + i : null; }
   return { index: 'home', work: 'work', about: 'about', contact: 'contact' }[m[1] || 'index'] || null;
 }
+let CLIP = null;
+const skOf = (sel) => sel.kind === 'w' ? 'w.' + sel.key : sel.kind === 'el' ? 'e.' + sel.key : sel.kind === 'x' ? 'x.' + sel.key : sel.kind === 'sec' || sel.kind === 'zone' ? 'section.' + sel.key : null;
+function sSetRaw(k, p, v) { const st = ST()[k] || (ST()[k] = {}); st[p] = v; }
 function push(goto) {
   if (goto) pvGoto = true; clearTimeout(pvT);
   pvT = setTimeout(() => {
@@ -668,6 +674,19 @@ function dObjList(path, label, fields, blank, one) {
   });
   w.lastElementChild.onclick = () => { if (!getP(S, path)) setP(S, path, []); arr().push(clone(blank)); changed({ label: 'Added ' + (one || 'item'), redraw: true }); }; return w;
 }
+function dProjects(path, label) {
+  const cur = () => getP(S, path) || [], w = el(`<div class="f"><span class="lbl">${esc(label)}</span><p class="help">Tick the projects to show. Use ↑ ↓ to set their order.</p><div class="sub" style="padding:6px"></div></div>`), box = w.querySelector('.sub');
+  const list = [...cur().map((sl) => S.projects.find((p) => p.slug === sl)).filter(Boolean), ...S.projects.filter((p) => !cur().includes(p.slug))];
+  list.forEach((pr) => {
+    const on = cur().includes(pr.slug), r = el(`<div style="display:grid;grid-template-columns:auto 40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 2px"><input type="checkbox"${on ? ' checked' : ''} style="accent-color:var(--red)"><div class="thumb" style="width:40px;height:28px"></div><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pr.title)}</span><button type="button" class="btn small ghost"${on ? '' : ' disabled'}>↑</button><button type="button" class="btn small ghost"${on ? '' : ' disabled'}>↓</button></div>`);
+    r.querySelector('.thumb').style.backgroundImage = pr.cover ? `url("${String(pr.cover).replace(/"/g, '%22')}")` : 'none';
+    const [cb, , , up, dn] = r.children;
+    cb.onchange = () => { let a = cur().slice(); if (cb.checked) a.push(pr.slug); else a = a.filter((x) => x !== pr.slug); setP(S, path, a); const src = path.replace(/\.picked$/, '.source'); if (cb.checked && getP(S, src) !== 'picked') setP(S, src, 'picked'); changed({ label: 'Picked projects', redraw: true }); };
+    const mvp = (d) => { const a = cur().slice(), i = a.indexOf(pr.slug); mv(a, i, d); setP(S, path, a); changed({ label: 'Reordered picked projects', redraw: true }); };
+    up.onclick = () => mvp(-1); dn.onclick = () => mvp(1); box.appendChild(r);
+  });
+  return w;
+}
 function dCats(path, label) {
   const cur = getP(S, path) || [], w = el(`<div class="f"><span class="lbl">${esc(label)}</span><div class="sub">${S.site.categories.map((c) => `<label class="toggle" style="margin:4px 0"><input type="checkbox" value="${esc(c)}" ${cur.includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></div>`);
   w.addEventListener('change', () => { setP(S, path, [...w.querySelectorAll('input:checked')].map((x) => x.value)); changed({ label: 'Changed categories' }); }); return w;
@@ -678,6 +697,7 @@ function blockField(base, [k, t, l, o]) {
   if (t === 'text') return dText(p, l); if (t === 'textarea') return dText(p, l, { area: true, rows: 3 }); if (t === 'bool') return dToggle(p, l, { redraw: true });
   if (t === 'select') return dSelect(p, l, o); if (t === 'category') return dSelect(p, l, ['', ...S.site.categories]); if (t === 'image') return dImage(p, l);
   if (t === 'images') return dImages(p, l); if (t === 'list') return dStrList(p, l); if (t === 'categories') return dCats(p, l);
+  if (t === 'projects') return dProjects(p, l);
   if (t === 'items') return dObjList(p, l, o.map(([kk, tt, ll]) => [tt === 'textarea' ? 'area' : tt, kk, ll]), Object.fromEntries(o.map(([kk]) => [kk, ''])));
   return el('<div></div>');
 }
@@ -857,6 +877,7 @@ function drawElement(p) {
       if (TAB === 'advanced') advanced(sk).forEach((x) => x && p.appendChild(x));
       return;
     }
+    if (TAB === 'content') { const hh = (ST()[sk] || {}).hide || {}, ah = hh.d && hh.t && hh.m; p.appendChild(box(btn(ah ? '◉ Show it again' : '◌ Hide this everywhere', () => { if (ah) delete ST()[sk].hide; else sSetRaw(sk, 'hide', { d: true, t: true, m: true }); changed({ label: ah ? 'Showed element' : 'Hid element', redraw: true }); }, 'small wide' + (ah ? '' : ' danger')))); }
     if (TAB === 'content') { p.appendChild(box(dText(path, elName(key), { area: true, rows: 4, help: 'Or double-click it on the page and type.' }), b ? btn('Edit the whole section →', () => select({ kind: 'sec', key: blockId }), 'small wide') : null)); }
     if (TAB === 'style') { p.appendChild(grp('Typography', true, typo(sk))); p.appendChild(grp('Colour & alignment', true, cColor(sk, 'color', 'Text colour'), alignC(sk))); }
     if (TAB === 'advanced') advanced(sk).forEach((x) => x && p.appendChild(x));
@@ -927,12 +948,14 @@ function drawAny(p) {
     p.appendChild(note('<b>Picked straight from the page</b>Change how it looks in <b>Style</b> and <b>Advanced</b> — font, size, colour, spacing, background, corners, hide on phone… The words and pictures themselves come from the section’s settings.'));
     const t = el(`<label class="toggle"><input type="checkbox"${all ? ' checked' : ''}><span>Apply to every similar item in this ${s ? 'section' : 'area'}</span></label>`);
     t.querySelector('input').onchange = (e) => { const [r, st] = SEL.key.split('|'); const nk = r + '|' + (e.target.checked ? st.replace(/:nth-child\(\d+\)/g, '') : (SEL.orig || st)); if (e.target.checked) SEL.orig = st; const old = 'x.' + SEL.key; if (ST()[old] && !ST()['x.' + nk]) { ST()['x.' + nk] = ST()[old]; delete ST()[old]; } SEL = { ...SEL, key: nk }; changed({ label: 'Changed what the style applies to', redraw: true }); pushSel(); };
+    const hid = (ST()[sk] || {}).hide || {}, allHid = hid.d && hid.t && hid.m;
+    p.appendChild(box(btn(allHid ? '◉ Show it again' : '◌ Hide this everywhere', () => { if (allHid) { const st = ST()[sk]; delete st.hide; } else sSetRaw(sk, 'hide', { d: true, t: true, m: true }); changed({ label: allHid ? 'Showed element' : 'Hid element', redraw: true }); }, 'small wide' + (allHid ? '' : ' danger'))));
     p.appendChild(box(t, s ? btn('Edit the whole section →', () => select({ kind: 'sec', key: secId }), 'small wide') : btn('Edit ' + (root === 'zone:header' ? 'the header' : 'the footer') + ' →', () => select({ kind: 'zone', key: root.slice(5) }), 'small wide'), btn('Reset this element’s style', () => { delete ST()[sk]; changed({ label: 'Reset element style', redraw: true }); }, 'small ghost wide')));
   }
   if (TAB === 'style') {
     p.appendChild(grp('Typography', true, typo(sk)));
     p.appendChild(grp('Colour & alignment', true, cColor(sk, 'color', 'Text colour'), alignC(sk)));
-    p.appendChild(grp('Picture / box', false, cNum(sk, 'rad', 'Corner radius', { min: 0, max: 300, unit: 'px' }), cNum(sk, 'op', 'Opacity', { min: 0, max: 1, step: 0.05 }), shadowC(sk)));
+    p.appendChild(grp('Picture / box', !!SEL.img || /Picture/.test(SEL.label || ''), cNum(sk, 'rad', 'Corner radius', { min: 0, max: 300, unit: 'px' }), cSel(sk, 'fit', 'Picture fit', [['', 'Default'], ['cover', 'Fill (crop)'], ['contain', 'Show all'], ['fill', 'Stretch']]), cSel(sk, 'opos', 'Picture position', [['', 'Default'], ['center', 'Center'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']]), cNum(sk, 'h', 'Height', { resp: 1, min: 0, max: 1400, unit: 'px' }), cNum(sk, 'op', 'Opacity', { min: 0, max: 1, step: 0.05 }), shadowC(sk)));
   }
   if (TAB === 'advanced') advanced(sk).forEach((x) => x && p.appendChild(x));
 }
@@ -1035,7 +1058,10 @@ function drawNav(p) {
     }
   });
   nav.appendChild(row({ name: 'Footer', sel: isSel('zone', 'footer'), click: () => select({ kind: 'zone', key: 'footer' }) }));
-  p.appendChild(nav); p.appendChild(el('<p class="help pad16">Drag ⠿ to reorder sections and widgets. Drop a widget on a section name to move it there. The eye hides a section.</p>'));
+  p.appendChild(nav);
+  const hidden = Object.entries(ST()).filter(([, v]) => v && v.hide && v.hide.d && v.hide.t && v.hide.m);
+  if (hidden.length) { const g = el(`<div><p class="libh">HIDDEN ITEMS (${hidden.length})</p></div>`); hidden.forEach(([k]) => { const r = el(`<div class="nrow"><span></span><span></span><span class="nm">${esc(k.startsWith('x.') ? 'Element in ' + (k.includes('zone:header') ? 'header' : k.includes('zone:footer') ? 'footer' : 'a section') : k.startsWith('e.') ? elName(k.slice(2)) : k.startsWith('w.') ? 'Widget' : 'Section')}</span><button type="button" class="eye" title="Show again">◌ Show</button></div>`); r.querySelector('.eye').onclick = () => { delete ST()[k].hide; if (!Object.keys(ST()[k]).length) delete ST()[k]; changed({ label: 'Showed a hidden item', redraw: true }); }; g.appendChild(r); }); p.appendChild(g); }
+  p.appendChild(el('<p class="help pad16">Drag ⠿ to reorder sections and widgets. Drop a widget on a section name to move it there. The eye hides a section.</p>'));
 }
 function dnd(r, me) {
   r.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', me.type === 'sec' ? 'nsec:' + me.id : 'move:' + me.id); e.dataTransfer.effectAllowed = 'move'; });
