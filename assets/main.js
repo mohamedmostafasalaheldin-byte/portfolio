@@ -194,7 +194,7 @@ const BLOCKS = {
     fields: [['title', 'text', 'Small title'], ['items', 'items', 'Services', [['title', 'text', 'Name'], ['text', 'textarea', 'One line about it'], ['category', 'text', 'Picture from this category'], ['image', 'image', 'Or pick a picture']]]],
     render: (b, { projects }) => {
       const it = b.props.items || [], pick = (x) => x.image || (projects.find((p) => p.category === x.category && p.cover) || {}).cover || '';
-      return `<div class="bw sl"><p class="sl-h"><i></i><span${ea(P(b, 'title'))}>${esc(b.props.title)}</span></p><ul class="sl-list">${it.map((x, i) => { const g = pick(x); return `<li${g ? ` data-img="${esc(u(g))}"` : ''}><span class="sl-n">(${String(i + 1).padStart(2, '0')})</span><h3${ea(P(b, `items.${i}.title`))}>${esc(x.title)}</h3><p${ea(P(b, `items.${i}.text`))}>${esc(x.text)}</p></li>`; }).join('')}</ul><span class="sl-float" aria-hidden="true"><img alt=""></span></div>`;
+      return `<div class="bw sl"><p class="sl-h"><i></i><span${ea(P(b, 'title'))}>${esc(b.props.title)}</span></p><ul class="sl-list">${it.map((x, i) => { const g = pick(x); return `<li${g ? ` data-hov="${esc(u(g))}"` : ''}><span class="sl-n">(${String(i + 1).padStart(2, '0')})</span><h3${ea(P(b, `items.${i}.title`))}>${esc(x.title)}</h3><p${ea(P(b, `items.${i}.text`))}>${esc(x.text)}</p></li>`; }).join('')}</ul><span class="sl-float" aria-hidden="true"><img alt=""></span></div>`;
     }
   },
   services_grid: {
@@ -205,15 +205,17 @@ const BLOCKS = {
   },
   project_cards: {
     label: 'Our projects — big cards that stack as you scroll', group: 'Home',
-    defaults: { a: 'our', b: 'projects', mark: '®', button: 'Start your project', link: 'contact.html', source: 'featured', limit: '5', more_text: 'All work', more_link: 'work.html' },
+    defaults: { a: 'our', b: 'projects', mark: '®', button: 'Start your project', link: 'contact.html', source: 'featured', limit: '5', more_text: 'All work', more_link: 'work.html', layout: 'showcase', fp_fx: 'wipe', fp_bg: 'auto', fp_size: 'normal', inset: true },
     fields: [['a', 'text', 'Title — before the picture'], ['b', 'text', 'Title — after the picture'], ['mark', 'text', 'Small mark (e.g. ®)'], ['button', 'text', 'Button text'], ['link', 'text', 'Button goes to'],
-      ['source', 'select', 'Which projects', [['featured', 'Featured only'], ['all', 'All projects']]], ['limit', 'select', 'How many (0 = all)', ['0', '3', '4', '5', '6', '8']], ['more_text', 'text', 'Link after the cards (empty = none)'], ['more_link', 'text', 'That link goes to']],
+      ['source', 'select', 'Which projects', [['featured', 'Featured only'], ['all', 'All projects']]], ['limit', 'select', 'How many (0 = all)', ['0', '3', '4', '5', '6', '8']], ['more_text', 'text', 'Link after the cards (empty = none)'], ['more_link', 'text', 'That link goes to'],
+      ['layout', 'select', 'Layout', [['showcase', 'Like the Work page (one screen, the next wipes up)'], ['cards', 'Big cards that stack']]], ['inset', 'bool', 'Space at the sides (Work-page layout)'],
+      ['fp_fx', 'select', 'How the next project comes in', [['wipe', 'Wipe up (like a curtain)'], ['side', 'Slide sideways'], ['slide', 'Slide up'], ['fade', 'Fade'], ['zoom', 'Fade + zoom']]], ['fp_size', 'select', 'Image size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]]],
     render: (b, { site, projects }) => {
       const w = b.props; let list = w.source === 'featured' ? projects.filter((p) => p.featured !== false) : projects.slice(); if (+w.limit) list = list.slice(0, +w.limit);
       const pill = (list.find((p) => p.cover) || {}).cover;
       const card = (p, i) => `<a class="pc" href="${projectUrl(p)}" style="--i:${i};z-index:${i + 1}"><div class="pc-in" style="background:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : ''}<div class="pc-txt"><h3>${esc(p.title)}</h3><ul>${[p.category, ...(p.tags || [])].filter(Boolean).slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div><span class="pc-go" aria-hidden="true">↗</span></div></a>`;
       return `<div class="bw pch"><h2 class="pch-t"><span${ea(P(b, 'a'))}>${esc(w.a)}</span>${pill ? `<span class="pch-pill"><img src="${esc(u(pill))}" alt=""></span>` : ''}<span${ea(P(b, 'b'))}>${esc(w.b)}</span>${w.mark ? `<sup>${esc(w.mark)}</sup>` : ''}</h2>${w.button ? `<a class="pch-btn" href="${esc(url(w.link || 'contact.html'))}"${ea(P(b, 'button'))}>${esc(w.button)}</a>` : ''}</div>
-        <div class="bw pcs">${list.map(card).join('')}</div>${w.more_text ? `<div class="bw fp-more"><a href="${esc(url(w.more_link || 'work.html'))}"${ea(P(b, 'more_text'))}>${esc(w.more_text)} →</a></div>` : ''}`;
+        ${w.layout === 'cards' ? `<div class="bw pcs">${list.map(card).join('')}</div>` : BLOCKS.work_grid.render({ id: b.id, props: { ...BLOCKS.work_grid.defaults, source: w.source, limit: w.limit, show_filters: false, layout: 'stack', fp_fx: w.fp_fx || 'wipe', fp_bg: w.fp_bg || 'auto', fp_size: w.fp_size || 'normal', stack_button: 'View project', more_text: '', inset: w.inset !== false } }, { site, projects })}${w.more_text ? `<div class="bw fp-more"><a href="${esc(url(w.more_link || 'work.html'))}"${ea(P(b, 'more_text'))}>${esc(w.more_text)} →</a></div>` : ''}`;
     }
   },
   plus_hero: {
@@ -344,7 +346,7 @@ const BLOCKS = {
           <div class="fp-in"${se('stk_box')}><h3 class="fp-t"><a href="${projectUrl(p)}"><span class="hl-a"${se('stk_title')}>${esc(p.title)}</span>${p.tagline ? `<span class="hl-b"${se('stk_sub')}>${esc(p.tagline)}</span>` : ''}</a></h3>
           <a class="fp-c" href="${projectUrl(p)}" style="--bgc:${esc(p.color || '#1F2326')}">${p.cover ? `<img src="${esc(u(p.cover))}" alt="${esc(p.title)}"${i > 1 ? ' loading="lazy"' : ''}>` : '<span class="fp-ph"></span>'}</a></div>
           <div class="fp-m"${se('stk_meta')}><span>${esc(p.category || '')}</span>${w.stack_button ? `<a href="${projectUrl(p)}"${se('stk_btn')}>${esc(w.stack_button)} →</a>` : '<span></span>'}${w.stk_counter !== false ? `<span class="fp-n"${se('stk_count')}>${pad(i + 1)} / ${pad(n)}</span>` : '<span></span>'}</div></article>`;
-        return `${filters ? `<div class="bw">${filters}</div>` : ''}<section class="fp" data-fx="${esc(w.fp_fx || 'wipe')}" data-bg="${esc(w.fp_bg || 'auto')}" data-size="${esc(w.fp_size || 'normal')}" style="--n:${n}"><div class="fp-st">${projects.map(scene).join('')}</div></section>${more}`;
+        return `${filters ? `<div class="bw">${filters}</div>` : ''}<section class="fp${w.inset ? ' inset' : ''}" data-fx="${esc(w.fp_fx || 'wipe')}" data-bg="${esc(w.fp_bg || 'auto')}" data-size="${esc(w.fp_size || 'normal')}" style="--n:${n}"><div class="fp-st">${projects.map(scene).join('')}</div></section>${more}`;
       }
       return `<div class="bw">${w.show_filters && cats.length > 1 ? `<div class="filters"><button class="on" data-f="*">${esc(L(site, 'all'))}</button>${cats.map((c) => `<button data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <div class="grid c${esc(w.columns)} ${w.card_style === 'plain' ? 'plain' : ''}" style="--cr:${esc(w.card_ratio)}">${projects.map(card).join('')}</div></div>`;
@@ -544,12 +546,18 @@ const WIDTH = { narrow: '820px', normal: '1344px', wide: '1640px', full: '100%' 
 const cv = (v) => (/^[#\w(),.%\s/-]+$/.test(String(v)) ? String(v) : '');
 const px = (v) => (v === '' || v == null || isNaN(+v) ? null : (+v) + 'px');
 const stack = (f) => (FONTS[f] ? `'${f}', sans-serif` : '');
+/* any element on the page: "<root>|<steps>" where root is sec:<id>, zone:header or zone:footer */
+function xSel(key) {
+  const [root, steps] = String(key).split('|'), r = root.startsWith('sec:') ? `[data-block="${root.slice(4).replace(/"/g, '')}"]` : root === 'zone:header' ? '.nav' : root === 'zone:footer' ? '.foot' : '#none';
+  return steps ? `${r} > ${steps.replace(/[^\w\s>:().-]/g, '')}` : r;
+}
 function selOf(k) {
   if (k === 'section.header') return '.nav';
   if (k === 'section.footer') return '.foot';
   if (k.startsWith('section.')) return `[data-block="${k.slice(8)}"][data-block]`;
   if (k.startsWith('w.')) return `[data-w="${k.slice(2)}"][data-w]`;
   if (k.startsWith('e.')) return `[data-e="${k.slice(2).replace(/"/g, '')}"][data-e]`;
+  if (k.startsWith('x.')) return xSel(k.slice(2));
   return '#none';
 }
 function decl(st, k) {
@@ -664,7 +672,7 @@ function nav(site, page) {
     const r = (href, key) => `<a href="${href}" class="${page === key ? 'on' : ''}"><span class="roll" data-t="${esc(h['nav_' + key])}"><span${ea('site:header.nav_' + key)}>${esc(h['nav_' + key])}</span></span></a>`;
     return `<header class="nav nav-split" data-zone="header"><div class="nav-in">
     <nav class="links ls-l">${r('index.html', 'home')}${r('work.html', 'work')}</nav>
-    <a class="brandbox" href="index.html"><span${ea(h.logo_text ? 'site:header.logo_text' : 'site:name')}>${esc(text)}</span></a>
+    <a class="brandbox cube" href="index.html" aria-label="${esc(text)}"><span class="cb-in"><span class="cb-f"${ea(h.logo_text ? 'site:header.logo_text' : 'site:name')}>${esc(text)}</span><span class="cb-b" aria-hidden="true">${esc(text)}</span></span></a>
     <nav class="links ls-r">${r('about.html', 'about')}${r('contact.html', 'contact')}${h.show_button ? `<a class="nav-btn" href="contact.html"${ea('site:header.button_text')}>${esc(h.button_text)}</a>` : ''}</nav>
   </div></header>`;
   }
@@ -872,11 +880,11 @@ function fitDc() {
 function fpSoft() { document.querySelectorAll('.fp[data-bg=auto] img.fp-bg').forEach((im) => { const go = () => im.classList.toggle('soft', im.naturalHeight > im.naturalWidth * 0.95); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); }); }
 function wire(site) {
   document.querySelectorAll('.sl').forEach((box) => {
-    if (box.dataset.w || !matchMedia('(pointer:fine)').matches) return; box.dataset.w = 1;
+    if (box.dataset.slw || !matchMedia('(pointer:fine)').matches) return; box.dataset.slw = 1;
     const fl = box.querySelector('.sl-float'), im = fl.querySelector('img'); let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
     const loop = () => { x += (tx - x) * 0.18; y += (ty - y) * 0.18; fl.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(loop) : 0; };
     box.addEventListener('mousemove', (e) => { const r = box.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; if (!raf) raf = requestAnimationFrame(loop); });
-    box.querySelectorAll('li').forEach((li) => { li.addEventListener('mouseenter', (e) => { if (!li.dataset.img) return; const r = box.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; if (!fl.classList.contains('on')) { x = tx; y = ty; fl.style.translate = `${x}px ${y}px`; } if (im.getAttribute('src') !== li.dataset.img) im.src = li.dataset.img; fl.classList.add('on'); }); li.addEventListener('mouseleave', () => fl.classList.remove('on')); });
+    box.querySelectorAll('li').forEach((li) => { li.addEventListener('mouseenter', (e) => { if (!li.dataset.hov) return; const r = box.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; if (!fl.classList.contains('on')) { x = tx; y = ty; fl.style.translate = `${x}px ${y}px`; } if (im.getAttribute('src') !== li.dataset.hov) im.src = li.dataset.hov; fl.classList.add('on'); }); li.addEventListener('mouseleave', () => fl.classList.remove('on')); });
   });
   const nh = document.querySelector('.nh');
   if (nh && !nh.dataset.mm && matchMedia('(pointer:fine)').matches) { nh.dataset.mm = 1; let mq = 0; nh.addEventListener('mousemove', (e) => { if (mq) return; mq = requestAnimationFrame(() => { mq = 0; nh.style.setProperty('--mx', ((e.clientX / innerWidth - 0.5) * 2).toFixed(3)); nh.style.setProperty('--my', ((e.clientY / innerHeight - 0.5) * 2).toFixed(3)); }); }); nh.addEventListener('mouseleave', () => { nh.style.setProperty('--mx', 0); nh.style.setProperty('--my', 0); }); }
@@ -943,8 +951,22 @@ function editor() {
   let SEL = null, hoverSec = null;
   const PICK = '[data-w],[data-e],[data-block],[data-zone]';
   const kindOf = (el) => el.dataset.w ? { kind: 'w', key: el.dataset.w } : el.dataset.e ? { kind: 'el', key: el.dataset.e } : el.dataset.block ? { kind: 'sec', key: el.dataset.block } : { kind: 'zone', key: el.dataset.zone };
-  const nameOf = (s) => host.name(s);
-  const find = (s) => s && document.querySelector(s.kind === 'w' ? `[data-w="${CSS.escape(s.key)}"]` : s.kind === 'el' ? `[data-e="${CSS.escape(s.key)}"]` : s.kind === 'sec' ? `[data-block="${CSS.escape(s.key)}"]` : `[data-zone="${CSS.escape(s.key)}"]`);
+  const SKIP = /^(HTML|BODY|MAIN|SCRIPT|STYLE|BR)$/;
+  /* the exact thing under the mouse: a named element if there is one, otherwise any element inside a section */
+  function deep(t) {
+    const named = t.closest('[data-w],[data-e]'), root = t.closest('[data-block],[data-zone]');
+    if (named || !root || t === root || SKIP.test(t.tagName) || t.closest('.ed-box,.ed-bar,.ed-add,.ed-drop')) return null;
+    let el = t; if (el.tagName === 'I' && !el.textContent.trim() && el.parentElement !== root) el = el.parentElement;
+    const steps = []; let n = el;
+    while (n && n !== root) { const i = [...n.parentElement.children].indexOf(n) + 1; steps.unshift(`${n.tagName.toLowerCase()}:nth-child(${i})`); n = n.parentElement; }
+    if (!n || steps.length > 9) return null;
+    const rk = root.dataset.block ? 'sec:' + root.dataset.block : 'zone:' + root.dataset.zone;
+    const im = el.closest('[data-img]'), txt = (el.tagName === 'IMG' ? '' : el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    const kindName = /^H\d$/.test(el.tagName) ? 'Heading' : el.tagName === 'IMG' ? 'Picture' : el.tagName === 'A' ? 'Link' : el.tagName === 'P' ? 'Text' : el.tagName === 'LI' ? 'List item' : txt ? 'Text' : 'Box';
+    return { kind: 'x', key: rk + '|' + steps.join(' > '), label: kindName + (txt ? ' · ' + txt : ''), img: im ? im.dataset.img : '', el };
+  }
+  const nameOf = (s) => s.kind === 'x' ? s.label : host.name(s);
+  const find = (s) => s && (s.kind === 'x' ? document.querySelector(xSel(s.key)) : document.querySelector(s.kind === 'w' ? `[data-w="${CSS.escape(s.key)}"]` : s.kind === 'el' ? `[data-e="${CSS.escape(s.key)}"]` : s.kind === 'sec' ? `[data-block="${CSS.escape(s.key)}"]` : `[data-zone="${CSS.escape(s.key)}"]`));
   function place(box, el, label) {
     if (!el) { box.style.display = 'none'; return; }
     const r = el.getBoundingClientRect(); if (!r.width && !r.height) { box.style.display = 'none'; return; }
@@ -964,8 +986,8 @@ function editor() {
   addEventListener('resize', refresh);
   document.addEventListener('mousemove', (e) => {
     if (e.target.closest('.ed-bar,.ed-add')) return;
-    const el = e.target.closest(PICK);
-    if (el && el !== EDITING) place(hov, el, nameOf(kindOf(el))); else hov.style.display = 'none';
+    const dx = deep(e.target), el = e.target.closest(PICK);
+    if (dx) place(hov, dx.el, dx.label); else if (el && el !== EDITING) place(hov, el, nameOf(kindOf(el))); else hov.style.display = 'none';
     const s = e.target.closest('[data-block]'); if (s !== hoverSec) { hoverSec = s; refresh(); }
   });
   document.addEventListener('mouseleave', () => { hov.style.display = 'none'; });
@@ -978,6 +1000,8 @@ function editor() {
     e.preventDefault(); e.stopPropagation();
     const a = e.target.closest('a[href]');
     if (a && (e.ctrlKey || e.metaKey) && host.goto && host.goto(a.getAttribute('href'))) return;
+    const dx = deep(e.target);
+    if (dx) { SEL = { kind: 'x', key: dx.key, label: dx.label, img: dx.img }; refresh(); host.select(SEL, PAGE === 'project' && CUR ? CUR.slug : null); return; }
     const el = e.target.closest(PICK); if (!el) return;
     SEL = kindOf(el); refresh(); host.select(SEL, PAGE === 'project' && CUR ? CUR.slug : null);
   }, true);

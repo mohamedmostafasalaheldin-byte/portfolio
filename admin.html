@@ -309,6 +309,7 @@ function nameOf(sel) {
   if (sel.kind === 'el') return elName(sel.key);
   if (sel.kind === 'zone') return { header: 'Header', footer: 'Footer', project: 'Project' }[sel.key] || sel.key;
   if (sel.kind === 'p') return 'Project';
+  if (sel.kind === 'x') return sel.label || 'Element';
   return '';
 }
 
@@ -505,7 +506,7 @@ const undo = () => { if (recT) { clearTimeout(recT); record(); } if (HI > 0) { g
 const redo = () => { if (HI < HIST.length - 1) { goHist(HI + 1); toast('Redo: ' + HIST[HI].label); } };
 function updUndo() { $('fUndo').disabled = HI <= 0; $('fRedo').disabled = HI >= HIST.length - 1; }
 function updateState() { const st = $('state'), d = JSON.stringify(S) !== BASE; st.className = 'state ' + (d ? 'dirty' : 'ok'); st.textContent = d ? 'Unpublished changes' : 'Everything published'; }
-function exists(s) { if (s.kind === 'w') return !!findW(s.key); if (s.kind === 'sec') return !!secOf(s.key); if (s.kind === 'p') return !!S.projects[+s.key]; if (s.kind === 'el') return !!dp(s.key); return true; }
+function exists(s) { if (s.kind === 'x') { const r = s.key.split('|')[0]; return r.startsWith('sec:') ? !!secOf(r.slice(4)) : true; } if (s.kind === 'w') return !!findW(s.key); if (s.kind === 'sec') return !!secOf(s.key); if (s.kind === 'p') return !!S.projects[+s.key]; if (s.kind === 'el') return !!dp(s.key); return true; }
 
 /* ========================= pages & devices ========================= */
 function pageUrl() { if (isProj()) { const p = S.projects[curP()]; return 'project.html?p=' + encodeURIComponent(p ? p.slug : ''); } return PAGES.find((x) => x[0] === PAGE)[2]; }
@@ -913,6 +914,27 @@ function drawElement(p) {
     if (TAB === 'advanced') { const sd = ((BLOCKS[s.type] || {}).sdef || {}).desktop || {}; advanced(sk, { noBg: true, sec: true, pad: { t: sd.pt ?? 80, b: sd.pb ?? 80 } }).forEach((n) => n && p.appendChild(n)); }
   }
   if (k === 'p') drawProject(p, +key);
+  if (k === 'x') drawAny(p);
+}
+/* any element picked straight on the page */
+function drawAny(p) {
+  const key = SEL.key, [root] = key.split('|'), all = !/nth-child/.test(key.split('|')[1] || ''), sk = 'x.' + key, secId = root.startsWith('sec:') ? root.slice(4) : null, s = secId && secOf(secId);
+  title('Edit ' + (SEL.label || 'element').split(' · ')[0]);
+  crumbs([s ? { t: blockLabel(s), fn: () => select({ kind: 'sec', key: secId }) } : { t: root === 'zone:header' ? 'Header' : 'Footer', fn: () => select({ kind: 'zone', key: root.slice(5) }) }, { t: (SEL.label || 'Element').slice(0, 28) }]);
+  tabs(p, [['content', 'Content'], ['style', 'Style'], ['advanced', 'Advanced']]);
+  if (TAB === 'content') {
+    if (SEL.img) { const ip = dp(SEL.img); if (ip) p.appendChild(box(dImage(ip, 'Picture'))); }
+    p.appendChild(note('<b>Picked straight from the page</b>Change how it looks in <b>Style</b> and <b>Advanced</b> — font, size, colour, spacing, background, corners, hide on phone… The words and pictures themselves come from the section’s settings.'));
+    const t = el(`<label class="toggle"><input type="checkbox"${all ? ' checked' : ''}><span>Apply to every similar item in this ${s ? 'section' : 'area'}</span></label>`);
+    t.querySelector('input').onchange = (e) => { const [r, st] = SEL.key.split('|'); const nk = r + '|' + (e.target.checked ? st.replace(/:nth-child\(\d+\)/g, '') : (SEL.orig || st)); if (e.target.checked) SEL.orig = st; const old = 'x.' + SEL.key; if (ST()[old] && !ST()['x.' + nk]) { ST()['x.' + nk] = ST()[old]; delete ST()[old]; } SEL = { ...SEL, key: nk }; changed({ label: 'Changed what the style applies to', redraw: true }); pushSel(); };
+    p.appendChild(box(t, s ? btn('Edit the whole section →', () => select({ kind: 'sec', key: secId }), 'small wide') : btn('Edit ' + (root === 'zone:header' ? 'the header' : 'the footer') + ' →', () => select({ kind: 'zone', key: root.slice(5) }), 'small wide'), btn('Reset this element’s style', () => { delete ST()[sk]; changed({ label: 'Reset element style', redraw: true }); }, 'small ghost wide')));
+  }
+  if (TAB === 'style') {
+    p.appendChild(grp('Typography', true, typo(sk)));
+    p.appendChild(grp('Colour & alignment', true, cColor(sk, 'color', 'Text colour'), alignC(sk)));
+    p.appendChild(grp('Picture / box', false, cNum(sk, 'rad', 'Corner radius', { min: 0, max: 300, unit: 'px' }), cNum(sk, 'op', 'Opacity', { min: 0, max: 1, step: 0.05 }), shadowC(sk)));
+  }
+  if (TAB === 'advanced') advanced(sk).forEach((x) => x && p.appendChild(x));
 }
 
 /* ========================= header / footer ========================= */
