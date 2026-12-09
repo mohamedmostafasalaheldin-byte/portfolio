@@ -713,9 +713,21 @@ function renderSections(site, projects, page, project) {
   return { html, blocks };
 }
 
+/* sites saved before the new design: bring them to it once (only pages that were never changed from the old defaults) */
+const OLD_PAGES = { home: 'hero,projects,slider', about: 'about_hero,text,points,experience,clients' };
+function migrate(site) {
+  if ((+site.design || 0) >= 3) return site;
+  site.theme = { ...(site.theme || {}), ...Object.fromEntries(['bg', 'surface', 'text', 'headings', 'muted', 'accent', 'line', 'display_font', 'body_font'].map((k) => [k, THEME[k]])) };
+  site.header = { ...(site.header || {}), layout: 'split', show_icon: false };
+  site.footer = { ...(site.footer || {}), style: 'big' };
+  if (site.pages) Object.keys(OLD_PAGES).forEach((k) => { const pg = site.pages[k]; if (pg && (pg.blocks || []).filter((b) => !b.hidden || true).map((b) => b.type).join(',').replace(/,quote$/, '') === OLD_PAGES[k]) delete site.pages[k]; });
+  site.design = 3;
+  return site;
+}
 async function render() {
   if (EDITING) { HOLD = true; return; }
-  const [site, projects] = await Promise.all([load('content/site.json'), load('content/projects.json')]);
+  const [site0, projects] = await Promise.all([load('content/site.json'), load('content/projects.json')]);
+  const site = migrate(site0);
   SITE = site; PROJECTS = projects;
   applyTheme(site);
   const m = site.meta || {};
@@ -1035,7 +1047,7 @@ function editor() {
   window.__pfRender = render;
 }
 
-window.PF = { BLOCKS, defaultBlocks, uid, THEME, HEADER, LABELS, FONTS, embed };
+window.PF = { BLOCKS, defaultBlocks, uid, THEME, HEADER, LABELS, FONTS, embed, migrate };
 
 if (PAGE) {
   render().then(() => { if (EDIT) { editor(); window.__ed.after(); window.parent.__pf.ready(); } else cursorRing(); }).catch((e) => {

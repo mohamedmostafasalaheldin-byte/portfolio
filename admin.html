@@ -420,6 +420,7 @@ async function enter() {
   setPage('home', true); updateState(); updUndo(); draw();
 }
 function fill(d) {
+  PF.migrate(d.site);
   const s = d.site;
   s.header = { ...PF.HEADER, ...(s.header || {}) };
   s.theme = { ...PF.THEME, ...(s.theme || {}) };
