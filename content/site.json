@@ -134,7 +134,8 @@
       "Social media",
       "Campaign KV",
       "Get in touch"
-    ]
+    ],
+    "style": "big"
   },
   "layout": {
     "project_columns": "1",
@@ -161,10 +162,11 @@
     "Packaging"
   ],
   "header": {
+    "layout": "split",
     "logo": "",
     "logo_height": "32",
     "logo_text": "",
-    "show_icon": true,
+    "show_icon": false,
     "nav_home": "Home",
     "nav_work": "Work",
     "nav_about": "About",
@@ -173,15 +175,15 @@
     "button_text": "Let's talk"
   },
   "theme": {
-    "bg": "#161819",
-    "surface": "#151819",
-    "text": "#FFFFFF",
-    "headings": "#FFFFFF",
-    "muted": "#C4C9CC",
-    "accent": "#FF4A2E",
-    "line": "#2A2E30",
-    "display_font": "Syne",
-    "body_font": "Inter",
+    "bg": "#101011",
+    "surface": "#1D1D1F",
+    "text": "#FBFBFB",
+    "headings": "#FBFBFB",
+    "muted": "#808187",
+    "accent": "#FBFBFB",
+    "line": "#2A2A2D",
+    "display_font": "Inter",
+    "body_font": "Satoshi",
     "heading_size": "normal"
   },
   "labels": {
@@ -221,52 +223,17 @@
       "bg": {
         "type": "color"
       }
+    },
+    "x.sec:xuggzxa|div:nth-child(3)": {
+      "hide": {
+        "d": true,
+        "t": true,
+        "m": true
+      }
     }
   },
   "templates": [],
   "pages": {
-    "home": {
-      "blocks": [
-        {
-          "id": "2m8pxye",
-          "type": "hero",
-          "props": {
-            "headline": "Senior graphic designer crafting brands with a story",
-            "subline": "Branding · Typography · Social media · Campaign KV",
-            "show_meta": true
-          }
-        },
-        {
-          "id": "oansdmj",
-          "type": "projects",
-          "props": {
-            "title": "",
-            "source": "featured",
-            "category": "",
-            "limit": "0",
-            "columns": "2",
-            "ratio": "16/9",
-            "captions": "hover"
-          }
-        },
-        {
-          "id": "rnyp73e",
-          "type": "slider",
-          "props": {
-            "title": "",
-            "mode": "categories",
-            "categories": [
-              "Typography",
-              "Social media"
-            ],
-            "images": [],
-            "speed": "normal",
-            "ratio": "3/4",
-            "show": true
-          }
-        }
-      ]
-    },
     "work": {
       "blocks": [
         {
@@ -301,31 +268,155 @@
         }
       ]
     },
+    "contact": {
+      "blocks": [
+        {
+          "id": "up2whac",
+          "type": "contact_hero",
+          "props": {
+            "headline": "Let's create something great together!",
+            "show_email": true
+          }
+        },
+        {
+          "id": "37alhka",
+          "type": "contact_boxes",
+          "props": {
+            "location_text": "Egypt — working with clients across the Gulf and worldwide"
+          }
+        }
+      ]
+    },
+    "home": {
+      "blocks": [
+        {
+          "id": "yfr7elb",
+          "type": "name_hero",
+          "props": {
+            "word": "Mohamed Mostafa",
+            "mark": "®",
+            "left": "Detail-oriented senior graphic designer with over a decade of experience in branding, typography and visual design.",
+            "tag": "Senior Graphic Designer",
+            "small": "Branding · Visuals · Social media · Typography",
+            "images": []
+          }
+        },
+        {
+          "id": "boodqk7",
+          "type": "statement",
+          "props": {
+            "text": "Senior graphic designer crafting brands with a story",
+            "p1": "I specialise in building complete brand identities and branding guidelines — strategic, cohesive visual languages that raise brand equity and connect with diverse audiences.",
+            "p2": "My passion goes beyond branding into artistic lettering and contemporary calligraphy, which I bring into my work to give every identity a unique, personal touch."
+          }
+        },
+        {
+          "id": "nkxsv2r",
+          "type": "services_list",
+          "props": {
+            "title": "What I do",
+            "items": [
+              {
+                "title": "Branding",
+                "text": "Logos, colour and type that give a business one clear face.",
+                "category": "Brand identity",
+                "image": ""
+              },
+              {
+                "title": "Visuals",
+                "text": "Key visuals and campaigns that stop the scroll.",
+                "category": "Campaign KV",
+                "image": ""
+              },
+              {
+                "title": "Social media",
+                "text": "Feed systems and posts that stay on-brand at speed.",
+                "category": "Social media",
+                "image": ""
+              },
+              {
+                "title": "Typography",
+                "text": "Custom lettering and type for identities and campaigns.",
+                "category": "Typography",
+                "image": ""
+              }
+            ]
+          }
+        },
+        {
+          "id": "xuggzxa",
+          "type": "project_cards",
+          "props": {
+            "a": "our",
+            "b": "projects",
+            "mark": "®",
+            "button": "Start your project",
+            "link": "contact.html",
+            "source": "featured",
+            "picked": [],
+            "limit": "5",
+            "more_text": "All work",
+            "more_link": "work.html",
+            "layout": "showcase",
+            "fp_fx": "wipe",
+            "fp_bg": "auto",
+            "fp_size": "normal",
+            "inset": true,
+            "fp_show_title": true,
+            "fp_show_sub": true,
+            "fp_show_meta": true,
+            "fp_show_link": true,
+            "stk_counter": true,
+            "fp_title": "normal",
+            "fp_dark": "",
+            "fp_blur": "",
+            "fp_card_radius": "0",
+            "fp_radius": "",
+            "fp_side": ""
+          }
+        },
+        {
+          "id": "kcosai4",
+          "type": "slider",
+          "props": {
+            "title": "",
+            "mode": "categories",
+            "categories": [
+              "Typography",
+              "Social media"
+            ],
+            "images": [],
+            "speed": "normal",
+            "ratio": "3/4",
+            "show": true
+          }
+        }
+      ]
+    },
     "about": {
       "blocks": [
         {
-          "id": "nw2ksst",
-          "type": "about_hero",
+          "id": "a5pyiih",
+          "type": "ab_word",
           "props": {
-            "headline": "A decade of designing brands",
-            "portrait": "",
-            "stripe": true
+            "word": "Mohamed Mostafa",
+            "mark": "®",
+            "intro": "I'm Mohamed Mostafa, a detail-oriented senior graphic designer with over a decade of experience in branding, typography and visual design."
           }
         },
         {
-          "id": "30h3hzq",
-          "type": "text",
+          "id": "7ukvluq",
+          "type": "img_wall",
           "props": {
-            "eyebrow": "",
-            "heading": "",
-            "body": "I'm Mohamed Mostafa, a detail-oriented senior graphic designer with over a decade of experience in branding, typography and visual design.",
-            "size": "statement"
+            "images": [],
+            "cols": "4"
           }
         },
         {
-          "id": "8kp2roc",
-          "type": "points",
+          "id": "8bqly1a",
+          "type": "label_text",
           "props": {
+            "label": "About",
             "items": [
               {
                 "text": "I specialise in building complete brand identities and branding guidelines — strategic, cohesive visual languages that raise brand equity and connect with diverse audiences."
@@ -340,10 +431,52 @@
           }
         },
         {
-          "id": "xzsk2js",
-          "type": "experience",
+          "id": "qjqrlev",
+          "type": "label_list",
           "props": {
-            "title": "Experience",
+            "label": "What I do",
+            "items": [
+              "Logo & brand identity",
+              "Typography & lettering",
+              "Social media design",
+              "Photoshop",
+              "Illustrator",
+              "InDesign",
+              "Premiere Pro"
+            ],
+            "logos": [
+              {
+                "name": "Floortec",
+                "logo": ""
+              },
+              {
+                "name": "Taktaboth",
+                "logo": ""
+              },
+              {
+                "name": "PRD",
+                "logo": ""
+              },
+              {
+                "name": "Intour Egypt",
+                "logo": ""
+              },
+              {
+                "name": "Clover Coffee",
+                "logo": ""
+              },
+              {
+                "name": "Ateeq",
+                "logo": ""
+              }
+            ]
+          }
+        },
+        {
+          "id": "hvb5ry3",
+          "type": "label_rows",
+          "props": {
+            "label": "Experience",
             "items": [
               {
                 "role": "Senior Graphic Designer",
@@ -381,71 +514,31 @@
                 "place": "Egypt",
                 "years": "2021 — 2022"
               }
-            ],
-            "skills": [
-              "Logo & brand identity",
-              "Typography & lettering",
-              "Social media design",
-              "Photoshop",
-              "Illustrator",
-              "InDesign",
-              "Premiere Pro"
             ]
           }
         },
         {
-          "id": "ykqtccv",
-          "type": "clients",
+          "id": "z48dfqr",
+          "type": "stats_stagger",
           "props": {
-            "title": "Brands I've shaped",
             "items": [
               {
-                "name": "Floortec",
-                "logo": ""
+                "number": "10+",
+                "text": "Years of designing brands, campaigns, social media and type."
               },
               {
-                "name": "Taktaboth",
-                "logo": ""
+                "number": "6",
+                "text": "Companies and agencies I’ve designed for."
               },
               {
-                "name": "PRD",
-                "logo": ""
-              },
-              {
-                "name": "Intour Egypt",
-                "logo": ""
-              },
-              {
-                "name": "Clover Coffee",
-                "logo": ""
-              },
-              {
-                "name": "Ateeq",
-                "logo": ""
+                "number": "3",
+                "text": "Countries my work has shipped in — Abu Dhabi, Egypt, Saudi Arabia."
               }
             ]
           }
         }
       ]
-    },
-    "contact": {
-      "blocks": [
-        {
-          "id": "up2whac",
-          "type": "contact_hero",
-          "props": {
-            "headline": "Let's create something great together!",
-            "show_email": true
-          }
-        },
-        {
-          "id": "37alhka",
-          "type": "contact_boxes",
-          "props": {
-            "location_text": "Egypt — working with clients across the Gulf and worldwide"
-          }
-        }
-      ]
     }
-  }
+  },
+  "design": 3
 }
