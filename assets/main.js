@@ -653,7 +653,7 @@ function buildCSS(site, blocks) {
   for (const k in ST) {
     const st = ST[k]; if (!st) continue;
     base.push(...rules(k, st)); if (st.t) t.push(...rules(k, st.t)); if (st.m) m.push(...rules(k, st.m));
-    if (st.hide) ['d', 't', 'm'].forEach((dv) => { if (st.hide[dv]) hid.push(`@media ${HIDEQ[dv]}{${selOf(k)}{${EDIT ? 'opacity:.3;outline:1px dashed #FF4A2E' : 'display:none!important'}}}`); });
+    if (st.hide) ['d', 't', 'm'].forEach((dv) => { if (st.hide[dv]) hid.push(EDIT ? `@media ${HIDEQ[dv]}{html:not(.show-hidden) ${selOf(k)}{display:none!important}html.show-hidden ${selOf(k)}{opacity:.3;outline:1px dashed #FF4A2E}}` : `@media ${HIDEQ[dv]}{${selOf(k)}{display:none!important}}`); });
   }
   const cl = (v) => Math.max(1, Math.min(6, +v || 1));
   blocks.forEach((b) => {
@@ -1045,14 +1045,14 @@ function editor() {
     }
     if (!layers.length) return;
     const sec = e.target.closest('[data-block]'), top = layers[0];
-    menu.innerHTML = `<p>Layers</p>${layers.map((l, i) => `<button data-i="${i}" style="padding-left:${10 + Math.min(i, 6) * 0}px">${'›'.repeat(0)}${esc(nameOf(l.sel))}</button>`).join('')}<hr><button data-a="hide">Hide this</button><button data-a="copy">Copy style</button><button data-a="paste">Paste style</button>${sec ? `<hr><button data-a="up">Move section up</button><button data-a="down">Move section down</button><button data-a="dup">Duplicate section</button><button data-a="shide">Hide section</button><button data-a="del" class="dg">Delete section</button>` : ''}`;
+    menu.innerHTML = `<p>Layers</p>${layers.map((l, i) => `<button data-i="${i}" style="padding-left:${10 + Math.min(i, 6) * 0}px">${'›'.repeat(0)}${esc(nameOf(l.sel))}</button>`).join('')}<hr><button data-a="hide">Hide this</button>${top.sel.kind === 'x' || top.sel.kind === 'el' ? '<button data-a="remove" class="dg">Delete this</button>' : top.sel.kind === 'w' ? '<button data-a="wdel" class="dg">Delete this</button>' : ''}<button data-a="copy">Copy style</button><button data-a="paste">Paste style</button>${sec ? `<hr><button data-a="up">Move section up</button><button data-a="down">Move section down</button><button data-a="dup">Duplicate section</button><button data-a="shide">Hide section</button><button data-a="del" class="dg">Delete section</button>` : ''}`;
     menu.style.display = 'block'; const mw = menu.offsetWidth, mh = menu.offsetHeight;
     Object.assign(menu.style, { left: Math.min(e.clientX, innerWidth - mw - 8) + 'px', top: Math.min(e.clientY, innerHeight - mh - 8) + 'px' });
     menu.onclick = (ev) => {
       const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); closeMenu();
       if (b.dataset.i) { const l = layers[+b.dataset.i]; SEL = l.sel; refresh(); host.select(SEL, PAGE === 'project' && CUR ? CUR.slug : null); return; }
       const a = b.dataset.a;
-      if (a === 'hide') host.hide(top.sel); else if (a === 'copy') host.copyStyle(top.sel); else if (a === 'paste') host.pasteStyle(top.sel);
+      if (a === 'hide') host.hide(top.sel); else if (a === 'remove') host.remove(top.sel); else if (a === 'wdel') host.widget('del', top.sel.key); else if (a === 'copy') host.copyStyle(top.sel); else if (a === 'paste') host.pasteStyle(top.sel);
       else if (sec) host.action(a === 'shide' ? 'hide' : a, sec.dataset.block);
     };
   }, true);
@@ -1084,6 +1084,7 @@ function editor() {
     if (EDITING && e.key === 'Escape') { e.preventDefault(); EDITING.blur(); }
     if (!EDITING && (e.metaKey || e.ctrlKey) && /^[zys]$/i.test(e.key)) { e.preventDefault(); host.key(e.key.toLowerCase(), e.shiftKey); }
     if (!EDITING && SEL && SEL.kind === 'w' && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); host.widget('del', SEL.key); }
+    else if (!EDITING && SEL && (SEL.kind === 'x' || SEL.kind === 'el') && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); host.remove(SEL); }
   });
   document.addEventListener('focusout', (e) => {
     if (EDITING && e.target === EDITING) {
