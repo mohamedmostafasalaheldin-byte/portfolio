@@ -788,6 +788,13 @@ function drawWidgets(p) {
   p.appendChild(note('<b>Tips</b>Click anything on the page to edit it. Double-click text to type on the page, or an image to replace it. Hover a section to move, hide, duplicate or add a section under it.'));
 }
 function drawSectionLib(p) {
+  if (PAGE === 'home') p.appendChild(note('<b>New Home layout</b>Your big name with three pictures, the statement, “What I do” and the stacking project cards — with the new fonts (Inter + Satoshi), colours and header. Your current Home sections are replaced (Ctrl+Z brings them back).<div class="btns"><button class="btn small" type="button">Use the new Home layout</button></div>')).querySelector('button').onclick = () => {
+    S.site.pages.home.blocks = PF.defaultBlocks(S.site, 'home');
+    ['bg', 'surface', 'text', 'headings', 'muted', 'accent', 'line', 'display_font', 'body_font'].forEach((k) => (S.site.theme[k] = PF.THEME[k]));
+    S.site.header.layout = 'split'; S.site.header.show_icon = false;
+    SEL = null; changed({ label: 'New Home layout', redraw: true, goto: true }); toast('New Home layout — press Publish when you like it');
+  };
+  if (PAGE === 'about') p.appendChild(note('<b>New About layout</b>Your name huge, a moving wall of your work, About, What I do, Experience and big numbers — filled from your About details. Your current About sections are replaced (Ctrl+Z brings them back).<div class="btns"><button class="btn small" type="button">Use the new About layout</button></div>')).querySelector('button').onclick = () => { S.site.pages.about.blocks = PF.defaultBlocks(S.site, 'about'); SEL = null; changed({ label: 'New About layout', redraw: true, goto: true }); toast('New About layout — press Publish when you like it'); };
   p.appendChild(el('<p class="help pad16" style="padding-bottom:0">Ready-made sections built for your portfolio. Drag one onto the page, or click to add it under the selected section.</p>'));
   const groups = {}; Object.entries(BLOCKS).forEach(([k, d]) => { if (d.project && !isProj()) return; (groups[d.group] = groups[d.group] || []).push([k, d]); });
   Object.entries(groups).forEach(([g, items]) => {
@@ -910,11 +917,13 @@ function drawElement(p) {
 /* ========================= header / footer ========================= */
 function headerFields(p) {
   const h = 'site.header';
+  p.appendChild(grp('Layout', true, dSeg(h + '.layout', 'Header style', [['split', 'Name in the middle'], ['classic', 'Name on the left']])));
   p.appendChild(grp('Logo', true, dImage(h + '.logo', 'Logo image', { logo: true, help: 'PNG or SVG with a transparent background. When set, the name and icon are hidden.' }), dSelect(h + '.logo_height', 'Logo height (px)', ['20', '24', '28', '32', '40', '48', '56', '64']), dText(h + '.logo_text', 'Name next to the icon', { placeholder: S.site.name }), dToggle(h + '.show_icon', 'Show the round icon', { redraw: true })));
   p.appendChild(grp('Menu links', true, dText(h + '.nav_home', 'Home'), dText(h + '.nav_work', 'Work'), dText(h + '.nav_about', 'About'), dText(h + '.nav_contact', 'Contact')));
   p.appendChild(grp('Button in the menu', false, dToggle(h + '.show_button', 'Show a button at the end of the menu', { redraw: true }), dText(h + '.button_text', 'Button text')));
 }
 function footerFields(p) {
+  p.appendChild(grp('Style', true, dSeg('site.footer.style', 'Footer style', [['big', 'New — big name at the bottom'], ['classic', 'Old — moving words']]), dText('site.footer.big_name', 'Big name at the bottom', { placeholder: S.site.name, help: 'Empty = your name.' })));
   p.appendChild(grp('Footer', true, dText('site.footer.cta', 'Footer headline (empty = hide)'), dText('site.labels.get_in_touch', 'Button text'), dStrList('site.footer.marquee', 'Moving words')));
   p.appendChild(grp('Bottom line', false, dText('site.name', 'Your name'), dText('site.location', 'City'), dObjList('site.socials', 'Social links', [['text', 'label', 'Name'], ['text', 'url', 'Link', { placeholder: 'https://…' }]], { label: 'Instagram', url: 'https://' }, 'link')));
 }
